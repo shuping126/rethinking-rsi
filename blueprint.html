@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rethinking RSI · 论文整体构思与逐章写作蓝图 (ICML)</title>
+  <style>
+    :root, [data-theme="light"] {
+      --paper: #faf9f5;
+      --card: #fffefb;
+      --surface: #f3f5ef;
+      --surface-2: #e9eee6;
+      --ink: #1e2a24;
+      --sub: #4a5a51;
+      --muted: #73827a;
+      --accent: #1c5c46;
+      --accent-strong: #0d583e;
+      --accent-soft: #e6efe9;
+      --line: #d7dfd7;
+      --line-strong: #bbc8bd;
+      --amber: #8f6729;
+      --amber-soft: #fbf5e8;
+      --amber-line: #dec38c;
+      --crimson: #b4342a;
+      --crimson-soft: #fdf2f1;
+      --crimson-line: #e4aba6;
+      --blue: #24577a;
+      --blue-soft: #edf4f9;
+      --blue-line: #b4cde0;
+      /* 3D Perspective Slab Tokens */
+      --slab-l0-top: #f2f5ee;
+      --slab-l0-lip: #cfd9cf;
+      --slab-l1-top: #e7f1eb;
+      --slab-l1-lip: #9fc0ae;
+      --slab-l2-top: #d8ebe0;
+      --slab-l2-lip: #6ea488;
+      --slab-l3a-top: #e8f1f7;
+      --slab-l3a-lip: #8fb3cc;
+      --slab-l3b-top: #fbf3e2;
+      --slab-l3b-lip: #d4b06a;
+      --serif: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"], html.dark {
+      --paper: #0f1512;
+      --card: #151e1a;
+      --surface: #1c2722;
+      --surface-2: #24332c;
+      --ink: #edf2ee;
+      --sub: #b2c2b9;
+      --muted: #7f9187;
+      --accent: #4ec091;
+      --accent-strong: #67d7a8;
+      --accent-soft: rgba(78, 192, 145, 0.15);
+      --line: #27362f;
+      --line-strong: #394f45;
+      --amber: #e5b567;
+      --amber-soft: rgba(229, 181, 103, 0.13);
+      --amber-line: rgba(229, 181, 103, 0.42);
+      --crimson: #f2766d;
+      --crimson-soft: rgba(242, 118, 109, 0.13);
+      --crimson-line: rgba(242, 118, 109, 0.44);
+      --blue: #7ab8e6;
+      --blue-soft: rgba(122, 184, 230, 0.14);
+      --blue-line: rgba(122, 184, 230, 0.40);
+      /* 3D Perspective Slab Tokens (Dark) */
+      --slab-l0-top: #1b2621;
+      --slab-l0-lip: #2e4037;
+      --slab-l1-top: #1c2f27;
+      --slab-l1-lip: #315947;
+      --slab-l2-top: #1f392e;
+      --slab-l2-lip: #3d755c;
+      --slab-l3a-top: #1b2b36;
+      --slab-l3a-lip: #395d78;
+      --slab-l3b-top: #2f281b;
+      --slab-l3b-lip: #70582c;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sticky Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--paper) 94%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      height: 54px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-mark {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: var(--accent-strong);
+      box-shadow: 3px 3px 0 var(--amber);
+    }
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .topnav::-webkit-scrollbar { display: none; }
+    .topnav a {
+      font-size: 13px;
+      font-weight: 560;
+      color: var(--sub);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .topnav a:hover { color: var(--accent-strong); }
+    .topnav a.nav-red { color: var(--crimson); font-weight: 650; }
+    .theme-btn {
+      cursor: pointer;
+      font: 550 12px/1 var(--mono);
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--sub);
+      white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Page Container */
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 36px 24px 84px;
+    }
+
+    /* Status Badges */
+    .status {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      padding: 3px 8px;
+      border-radius: 4px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .st-settled {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+    .st-mock {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-line);
+    }
+    .st-draft {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px dashed var(--amber-line);
+    }
+    .st-todo {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid var(--crimson-line);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: var(--surface);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* Hero / Overview */
+    .hero {
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-kicker {
+      font: 650 11.5px/1.2 var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 33px);
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+    .hero-lead {
+      margin: 0 0 20px;
+      font-size: 15px;
+      color: var(--sub);
+      max-width: 62rem;
+    }
+    .hero-lead strong { color: var(--ink); }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      padding: 11px 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--sub);
+      margin-bottom: 22px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--sub);
+    }
+    .card p strong { color: var(--ink); }
+
+    /* SVG Figure Frame & Theme-Aware SVG Tokens */
+    .fig-box {
+      margin-top: 16px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+    .fig-box svg {
+      display: block;
+      width: 100%;
+      min-width: 780px;
+      height: auto;
+    }
+    .fig-cap {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .fig-cap strong { color: var(--sub); }
+
+    /* SVG Semantic Classes */
+    .s-bg { fill: var(--card); }
+    .s-panel { fill: var(--surface); stroke: var(--line-strong); }
+    .s-panel-accent { fill: var(--accent-soft); stroke: var(--accent-strong); }
+    .s-panel-amber { fill: var(--amber-soft); stroke: var(--amber-line); }
+    .s-panel-red { fill: var(--crimson-soft); stroke: var(--crimson-line); }
+    .s-panel-blue { fill: var(--blue-soft); stroke: var(--blue-line); }
+    .s-box { fill: var(--card); stroke: var(--line-strong); }
+    .s-ink { fill: var(--ink); }
+    .s-sub { fill: var(--sub); }
+    .s-muted { fill: var(--muted); }
+    .s-accent { fill: var(--accent-strong); }
+    .s-amber { fill: var(--amber); }
+    .s-crimson { fill: var(--crimson); }
+    .s-blue { fill: var(--blue); }
+    .s-grid { stroke: var(--line); }
+    .s-axis { stroke: var(--muted); }
+    .s-line-accent { stroke: var(--accent-strong); }
+    .s-line-amber { stroke: var(--amber); }
+    .s-line-crimson { stroke: var(--crimson); }
+    .s-line-blue { stroke: var(--blue); }
+
+    /* Chapter Sections */
+    .chapter {
+      padding: 36px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .chapter-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .chapter-num {
+      font: 700 12px/1 var(--mono);
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .chapter h2 {
+      margin: 4px 0 12px;
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .chapter-goal {
+      margin: 0 0 20px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-left: 3px solid var(--accent-strong);
+      border-radius: 0 6px 6px 0;
+      font-size: 14px;
+      color: var(--sub);
+    }
+    .chapter-goal strong { color: var(--ink); }
+
+    /* Subsection Blocks */
+    .subsec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .subsec {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px 22px;
+    }
+    .subsec.subsec-red { border: 1.5px solid var(--crimson); }
+    .subsec.subsec-amber { border: 1.5px dashed var(--amber-line); }
+    .subsec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .subsec-title {
+      font-size: 15.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .subsec-title span.num {
+      font-family: var(--mono);
+      color: var(--accent-strong);
+      margin-right: 8px;
+    }
+    .subsec p {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--sub);
+    }
+    .subsec p:last-child { margin-bottom: 0; }
+    .subsec ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .subsec li { margin-bottom: 6px; }
+    .subsec li:last-child { margin-bottom: 0; }
+    .subsec li strong, .subsec p strong { color: var(--ink); }
+
+    /* Clean Tables */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.2px;
+      min-width: 680px;
+      background: var(--card);
+    }
+    table.clean-table th,
+    table.clean-table td {
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.58;
+    }
+    table.clean-table thead th {
+      background: var(--surface);
+      font-weight: 650;
+      color: var(--ink);
+      font-size: 12.8px;
+    }
+    table.clean-table tbody td { color: var(--sub); }
+    table.clean-table tbody td strong { color: var(--ink); }
+    .num-col { text-align: right !important; font-family: var(--mono); font-size: 12.5px; }
+    .val-pos { color: var(--accent-strong); font-weight: 650; }
+    .val-neg { color: var(--crimson); font-weight: 650; }
+    .val-warn { color: var(--amber); font-weight: 650; }
+
+    .schema-box {
+      margin-top: 12px;
+      padding: 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12.2px;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Pending Decision Center */
+    .pending-section {
+      margin-top: 38px;
+      border: 2px solid var(--crimson);
+      border-radius: 10px;
+      background: var(--card);
+      overflow: hidden;
+    }
+    .pending-header {
+      padding: 14px 22px;
+      background: var(--crimson-soft);
+      border-bottom: 1px solid var(--crimson-line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pending-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+    .pending-body {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .foot {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    @media (max-width: 860px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Rethinking RSI · 论文构思与写作蓝图</span>
+      </a>
+      <nav class="topnav" aria-label="章节导航">
+        <a href="#overview">总定位</a>
+        <a href="#ch1">第1章 引言</a>
+        <a href="#ch2">第2章 挑战与底座</a>
+        <a href="#ch3">第3章 阶梯框架</a>
+        <a href="#ch4">第4章 实验配置</a>
+        <a href="#ch5">第5章 系统审计</a>
+        <a href="#ch6">第6章 验证与方向</a>
+        <a href="#pending" class="nav-red">🔴 Pending 决策中心</a>
+      </nav>
+      <button class="theme-btn" id="theme-toggle" type="button">深浅色切换</button>
+    </div>
+  </header>
+
+  <main class="page" id="top">
+
+    <!-- ==================== OVERVIEW / HERO ==================== -->
+    <section class="hero" id="overview">
+      <div class="hero-kicker">ICML Empirical &amp; Rethinking Blueprint · 内部对齐与推进</div>
+      <h1>超越终局静态分数：从进化动力学、泛化边界与代际半衰期反思 Agent 自进化（RSI）</h1>
+      <p class="hero-lead">
+        暂定英文标题：<strong>Beyond Final-Score Snapshots: Rethinking Recursive Self-Improvement through Evolution Dynamics and Model-Generation Half-Life</strong>。本文档按论文最终成文的线性章节展开，所有关键主图与实验结果表均已按目标形态预绘（带示意数值），后续由何舒平跑出真实数据后直接替换落盘。
+      </p>
+
+      <div class="legend-bar">
+        <strong>蓝图状态图例：</strong>
+        <span><span class="status st-settled">已对齐共识</span> 核心叙事与框架已锁定</span>
+        <span><span class="status st-mock">预绘示意 · 待实测替换</span> 图表结构已定，数值为占位示意</span>
+        <span><span class="status st-draft">待何舒平细化</span> 需结合具体基准与代码落盘</span>
+        <span><span class="status st-todo">🔴 Pending 重点决策</span> 详见文末独立决策中心</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. 核心批判：静态总分掩盖了什么？</h3>
+          <p>
+            现有 RSI 评测只看“同域、单模型、终点总分”，掩盖了三大事实：<strong>① 过程假象</strong>（高震荡、早熟饱和的一阶优化冒充二阶递归进化）；<strong>② 泛化代价</strong>（同域提速伴随跨域退化）；<strong>③ 代际折旧</strong>（旧基模进化产物在新前沿模型上迅速贬值甚至形成负干扰）。
+          </p>
+        </div>
+        <div class="card">
+          <h3>2. 方法主轴：四级阶梯与三颗北极星</h3>
+          <p>
+            放弃零散指标堆砌，建立自底向上的 <strong>L0 原生任务表现 → L1 一阶速度与震荡 → L2 二阶加速度 → L3 跨域与跨代存活边界</strong>，每个核心缺陷对应唯一一颗 <strong>North Star Metric</strong> 及下层归因指标。<strong>论文重心放在一阶、二阶动力学：</strong>普通基准按 <code>K=1</code> 使用总体曲线；已有任务侧能力划分的基准按 <code>K&gt;1</code> 细化分析，揭示进化在不同能力上的收益差异。
+          </p>
+        </div>
+        <div class="card">
+          <h3>3. ICML 论文类型与叙事弧线</h3>
+          <p>
+            不硬包装重型新算法，采用顶会高认可度的四段式实证架构：<strong>Expose（引子反差）→ Formulate（测量底座与阶梯框架）→ Audit（主流方法三维体检）→ Prescribe（诊断门控闭环验证）</strong>。
+          </p>
+        </div>
+      </div>
+
+      <!-- FIGURE 0: 4-Stage Paper Storyline -->
+      <div class="fig-box">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 206" width="960" height="206" role="img" aria-label="Rethinking RSI 论文四步推进逻辑">
+          <defs>
+            <marker id="arr-main" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" class="s-accent"/>
+            </marker>
+          </defs>
+          <rect data-graph-role="background" x="0" y="0" width="960" height="206" rx="8" class="s-bg"/>
+
+          <!-- Stage 1 -->
+          <g data-graph-role="container">
+            <rect x="16" y="16" width="212" height="174" rx="8" class="s-panel" stroke-width="1.3"/>
+          </g>
+          <g data-graph-role="decoration">
+            <text x="30" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" class="s-accent">CH 01 · EXPOSE</text>
+            <text x="30" y="60" font-size="13.5" font-weight="700" class="s-ink">揭露终局分数的三层假象</text>
+            <rect x="30" y="74" width="184" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="122" y="93" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">同为 +8%：稳步爬升 vs 剧烈震荡</text>
+            <rect x="30" y="110" width="184" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="122" y="129" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">同域涨分 vs 留出任务负迁移</text>
+            <rect x="30" y="146" width="184" height="30" rx="5" class="s-panel-red" stroke-width="1.1"/>
+            <text x="122" y="165" text-anchor="middle" font-size="11" font-weight="650" class="s-crimson">新基模覆盖与旧规则负干扰</text>
+          </g>
+
+          <!-- Stage 2 -->
+          <g data-graph-role="container">
+            <rect x="254" y="16" width="216" height="174" rx="8" class="s-panel-amber" stroke-width="1.4"/>
+          </g>
+          <g data-graph-role="decoration">
+            <text x="268" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" class="s-amber">CH 02–03 · FORMULATE</text>
+            <text x="268" y="60" font-size="13.5" font-weight="700" class="s-ink">测量底座与立体阶梯框架</text>
+            <rect x="268" y="74" width="188" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="362" y="93" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">统一轨迹预算轴 B + 几何双轨采样</text>
+            <rect x="268" y="110" width="188" height="30" rx="5" class="s-box" stroke-width="1.1" stroke-dasharray="4 2"/>
+            <text x="362" y="129" text-anchor="middle" font-size="11" font-weight="650" class="s-amber">L0 原生表现：K=1 / 原生 K&gt;1</text>
+            <rect x="268" y="146" width="188" height="30" rx="5" class="s-panel-accent" stroke-width="1.2"/>
+            <text x="362" y="165" text-anchor="middle" font-size="11" font-weight="700" class="s-accent">L0→L3 阶梯 &amp; 3 颗北极星指标</text>
+          </g>
+
+          <!-- Stage 3 -->
+          <g data-graph-role="container">
+            <rect x="496" y="16" width="216" height="174" rx="8" class="s-panel-accent" stroke-width="1.6"/>
+          </g>
+          <g data-graph-role="decoration">
+            <text x="510" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" class="s-accent">CH 04–05 · AUDIT</text>
+            <text x="510" y="60" font-size="13.5" font-weight="700" class="s-ink">主流 RSI 范式三维系统审计</text>
+            <rect x="510" y="74" width="188" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="604" y="93" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">RQ1 动力学：早熟饱和与 G/R 震荡</text>
+            <rect x="510" y="110" width="188" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="604" y="129" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">RQ2 泛化：OOD 分化与弱反馈衰减</text>
+            <rect x="510" y="146" width="188" height="30" rx="5" fill="#0d583e"/>
+            <text x="604" y="165" text-anchor="middle" font-size="11" font-weight="700" fill="#fffefb">RQ3 代际：新基模覆盖与存活率 ★</text>
+          </g>
+
+          <!-- Stage 4 -->
+          <g data-graph-role="container">
+            <rect x="738" y="16" width="206" height="174" rx="8" class="s-panel" stroke-width="1.3"/>
+          </g>
+          <g data-graph-role="decoration">
+            <text x="752" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" class="s-accent">CH 06 · PRESCRIBE</text>
+            <text x="752" y="60" font-size="13.5" font-weight="700" class="s-ink">闭环验证与下一代指南</text>
+            <rect x="752" y="74" width="178" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="841" y="93" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">主流方法全景 Scorecard</text>
+            <rect x="752" y="110" width="178" height="30" rx="5" class="s-box" stroke-width="1.1"/>
+            <text x="841" y="129" text-anchor="middle" font-size="11" font-weight="650" class="s-accent">回归门控 / 拐杖剪枝轻量验证</text>
+            <rect x="752" y="146" width="178" height="30" rx="5" class="s-box" stroke-width="1"/>
+            <text x="841" y="165" text-anchor="middle" font-size="11" font-weight="600" class="s-ink">未来 RSI 三条设计准则</text>
+          </g>
+
+          <!-- Flow Arrows -->
+          <g data-graph-role="decoration">
+            <line x1="228" y1="103" x2="252" y2="103" class="s-line-accent" stroke-width="1.8" marker-end="url(#arr-main)"/>
+            <line x1="470" y1="103" x2="494" y2="103" class="s-line-accent" stroke-width="1.8" marker-end="url(#arr-main)"/>
+            <line x1="712" y1="103" x2="736" y2="103" class="s-line-accent" stroke-width="1.8" marker-end="url(#arr-main)"/>
+          </g>
+        </svg>
+        <div class="fig-cap">全篇 6 章推进脉络：先以实证反差破题，再立立体阶梯测量框架，随后完成三维审计并闭环验证</div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <section class="chapter" id="ch1">
+      <div class="chapter-head">
+        <span class="chapter-num">Chapter 01 · Introduction (Expose)</span>
+        <span class="status st-settled">已对齐共识</span>
+      </div>
+      <h2>第 1 章：引言——用引子实证揭穿“终局静态分数”的盲区</h2>
+      <div class="chapter-goal">
+        <strong>本章写作任务：</strong>不开篇罗列公式，先用 Pilot Study 寻找终局总分无法解释的真实反例：<strong>能力收益不均、进化效率反转、跨任务泛化收益反转、基模换代收益折旧</strong>。四类待验证现象分别引出后文 <strong>L0/L1、L1/L2、L3-A、L3-B</strong> 的解释；Figure 1 中“终局同为 <code>+8%</code>”仅为示意情形，不作为筛选方法或调参的目标。
+      </div>
+
+      <div class="subsec-list">
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">1.1</span>研究矛盾：递归自进化（RSI）的动态承诺 vs. 静态快照评测</div>
+            <span class="status st-settled">已对齐共识</span>
+          </div>
+          <p>
+            Recursive Self-Improvement 的本质承诺是系统随交互经验持续自我修正、甚至实现“越改越快”的复利效应。然而现有工作普遍沿用静态监督评测惯性：仅汇报单一基模、同分布测试集在运行结束时的单一准确率提升，既无法区分<strong>一阶单次调优（SI）</strong>与<strong>二阶持续加速（RSI）</strong>，也忽略了前沿模型快速迭代背景下的进化资产折旧。
+          </p>
+        </div>
+
+        <div class="subsec subsec-amber">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">1.2</span>引子实证对比（Figure 1 · Motivating Pilot Study）</div>
+            <div>
+              <span class="status st-mock">预绘示意 · 待 Pilot 替换</span>
+              <span class="status st-draft">何舒平近期优先验证</span>
+            </div>
+          </div>
+          <p>
+            在固定基模 <code>M_old</code> 与相同轨迹预算下对比两类典型方法（如结构化 Skill 提炼 vs. 无约束工作流/提示重写），共享预先确定的检查点与逐题结果。Pilot 按以下四类 Bad Case 设计观测，检验“总分上涨是否就意味着更有价值的自进化”；下方三面板保留原有示意，并以原生能力子集分析补充第一个切面。
+          </p>
+
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr><th style="width: 24%;">待验证 Bad Case</th><th style="width: 48%;">最小实验与观测</th><th>后文如何解释</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>① 能力收益不均</strong><br>总体提分，部分能力子集停滞或退化</td>
+                  <td>在已有任务侧能力划分的基准上，直接复用原生子集与评分；比较同一批逐题结果的总体收益与各子集 <code>Δc_k</code>。对二值评分配对统计 <code>0→1</code> 与 <code>1→0</code>，检查是否“修好一类、损失另一类”。</td>
+                  <td><strong>L0 / L1：</strong>任务侧观测提供收益结构，一阶速度与 G/R 揭示增长和遗忘；无需逐条轨迹重新归因。</td>
+                </tr>
+                <tr>
+                  <td><strong>② 进化效率反转</strong><br>前期领先，后期饱和或被反超</td>
+                  <td>在预设 <code>B ∈ {0, 5, 10, 20, 40, 80, 160}</code> 上追踪两类方法；检查持续增长、边际收益衰减、震荡与排名变化。普通基准可先按 <code>K=1</code> 跑通，细粒度基准再比较分能力曲线。</td>
+                  <td><strong>L1 / L2：</strong>从“现在分数高”转向“增长多快、速度如何变化”，区分稳健积累与提前饱和。</td>
+                </tr>
+                <tr>
+                  <td><strong>③ 泛化收益反转</strong><br>同域收益更多，留出任务收益更差</td>
+                  <td>隔离进化集、同域未见测试集与留出任务族；仅在进化集更新，在相同检查点同步测 ID/OOD 收益。沿用后文完整反馈与弱反馈对照。</td>
+                  <td><strong>L3-A：</strong>检验扩大任务范围或改变反馈条件后，动力学收益能否保留。</td>
+                </tr>
+                <tr>
+                  <td><strong>④ 代际收益反转</strong><br>旧模型有效，模型升级后折旧甚至负干扰</td>
+                  <td>分别做“旧产物直接迁移到新基模”与“相同机制在新旧基模上重新进化”，均相对各自未进化基线比较；有原生分类时补充分能力差异。</td>
+                  <td><strong>L3-B：</strong>区分进化产物的跨代存活与进化机制的延续价值。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Pilot 的作用是发现并解释问题：</strong>以上均为待验证假设，不预设哪类方法一定更好，也不刻意制造相同终局或排名反转。若真实数据未出现某类反例，应如实报告；文中预绘数值均待实测替换。</p>
+
+          <!-- FIGURE 1: Motivating 3-Panel Teaser -->
+          <div class="fig-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 296" width="960" height="296" role="img" aria-label="Figure 1 引子对比：相同终局分数下的过程、泛化与代际分化">
+              <rect data-graph-role="background" x="0" y="0" width="960" height="296" rx="8" class="s-bg"/>
+
+              <!-- Header Strip -->
+              <rect x="16" y="12" width="928" height="30" rx="5" class="s-panel" stroke-width="1"/>
+              <text x="30" y="31" font-size="11.5" font-weight="700" class="s-ink">传统终局视角（看似打平）：Method A = 68.0% (+8.0%)   vs.   Method B = 68.0% (+8.0%)   @ 累计预算 B = 160 轨迹</text>
+              <text x="930" y="31" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" class="s-blue">[Illustrative · Not Measured]</text>
+
+              <!-- PANEL A: Evolution Dynamics & Churn -->
+              <g data-graph-role="container">
+                <rect x="16" y="52" width="340" height="230" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="30" y="73" font-size="12.5" font-weight="700" class="s-ink">① 过程切面：稳步爬升 vs. 早熟饱和与震荡</text>
+                <!-- Axes for Curve -->
+                <line x1="56" y1="176" x2="334" y2="176" class="s-axis" stroke-width="1.1"/>
+                <line x1="56" y1="90" x2="56" y2="176" class="s-axis" stroke-width="1.1"/>
+                <line x1="56" y1="108" x2="334" y2="108" class="s-grid" stroke-width="0.8" stroke-dasharray="3 3"/>
+                <text x="50" y="178" text-anchor="end" font-size="10" class="s-muted">60%</text>
+                <text x="50" y="112" text-anchor="end" font-size="10" class="s-muted">68%</text>
+                <text x="56" y="191" text-anchor="middle" font-size="10" class="s-muted">0</text>
+                <text x="136" y="191" text-anchor="middle" font-size="10" class="s-muted">10</text>
+                <text x="228" y="191" text-anchor="middle" font-size="10" class="s-muted">40</text>
+                <text x="334" y="191" text-anchor="end" font-size="10" class="s-muted">160 (log B)</text>
+
+                <!-- Method B Curve (Early spike + stall + oscillation) -->
+                <polyline points="56,174 102,118 136,108 182,115 228,109 276,112 322,109" fill="none" class="s-line-crimson" stroke-width="2" stroke-dasharray="5 3"/>
+                <rect x="133" y="105" width="6" height="6" class="s-crimson"/>
+                <rect x="225" y="106" width="6" height="6" class="s-crimson"/>
+                <rect x="319" y="106" width="6" height="6" class="s-crimson"/>
+                <text x="144" y="97" font-size="10.5" font-weight="650" class="s-crimson">Method B (B=10 即停滞, a&lt;0)</text>
+
+                <!-- Method A Curve (Smooth climb) -->
+                <polyline points="56,174 102,160 136,148 182,135 228,123 276,115 322,109" fill="none" class="s-line-accent" stroke-width="2.3"/>
+                <circle cx="136" cy="148" r="3.5" class="s-accent"/>
+                <circle cx="228" cy="123" r="3.5" class="s-accent"/>
+                <circle cx="322" cy="109" r="4" class="s-accent"/>
+                <text x="235" y="143" font-size="10.5" font-weight="650" class="s-accent">Method A (持续改进)</text>
+
+                <!-- Bottom Mini Churn Strip -->
+                <line x1="30" y1="204" x2="340" y2="204" class="s-grid" stroke-width="1"/>
+                <text x="30" y="221" font-size="10.5" font-weight="600" class="s-sub">配对拆解 (+错改对 / -对改错)：</text>
+                <line x1="142" y1="229" x2="142" y2="273" class="s-axis" stroke-width="1"/>
+                <!-- Method A Churn -->
+                <text x="30" y="244" font-size="10.5" font-weight="650" class="s-ink">Method A</text>
+                <rect x="134" y="234" width="8" height="11" rx="2" fill="#b4342a"/>
+                <rect x="142" y="234" width="46" height="11" rx="2" fill="#0d583e"/>
+                <text x="195" y="244" font-size="10" class="s-accent">+9% / -1% (低震荡)</text>
+                <!-- Method B Churn -->
+                <text x="30" y="266" font-size="10.5" font-weight="650" class="s-ink">Method B</text>
+                <rect x="94" y="256" width="48" height="11" rx="2" fill="#b4342a"/>
+                <rect x="142" y="256" width="86" height="11" rx="2" fill="#0d583e" opacity="0.75"/>
+                <text x="234" y="266" font-size="10" class="s-crimson">+19% / -11% (高遗忘)</text>
+              </g>
+
+              <!-- PANEL B: Cross-Task OOD Transfer -->
+              <g data-graph-role="container">
+                <rect x="372" y="52" width="256" height="230" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="386" y="73" font-size="12.5" font-weight="700" class="s-ink">② 泛化切面：留出任务族 (OOD)</text>
+                <line x1="406" y1="176" x2="604" y2="176" class="s-axis" stroke-width="1.2"/>
+                <text x="398" y="180" text-anchor="end" font-size="10" class="s-muted">0%</text>
+                <!-- Bar A (+3.5%) -->
+                <rect x="436" y="122" width="48" height="54" rx="4" fill="#0d583e"/>
+                <text x="460" y="114" text-anchor="middle" font-size="11.5" font-weight="700" class="s-accent">+3.5%</text>
+                <text x="460" y="196" text-anchor="middle" font-size="11" font-weight="650" class="s-ink">Method A</text>
+                <text x="460" y="212" text-anchor="middle" font-size="10" class="s-sub">提炼通用原则</text>
+                <!-- Bar B (-4.2%) -->
+                <rect x="524" y="176" width="48" height="58" rx="4" fill="#b4342a"/>
+                <text x="548" y="249" text-anchor="middle" font-size="11.5" font-weight="700" class="s-crimson">-4.2%</text>
+                <text x="548" y="166" text-anchor="middle" font-size="11" font-weight="650" class="s-ink">Method B</text>
+                <text x="548" y="266" text-anchor="middle" font-size="10" class="s-crimson">过拟合特定题型</text>
+              </g>
+
+              <!-- PANEL C: Base Model Upgrade -->
+              <g data-graph-role="container">
+                <rect x="644" y="52" width="300" height="230" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="658" y="73" font-size="12.5" font-weight="700" class="s-ink">③ 代际切面：升级至新基模 M_new</text>
+                <rect x="668" y="83" width="256" height="20" rx="4" class="s-panel-amber" stroke-width="1"/>
+                <text x="796" y="97" text-anchor="middle" font-size="10" font-weight="700" class="s-amber">虚线基准：M_new 零样本 = 74.0%</text>
+                <!-- Baseline Floor 60% at y=244 -->
+                <line x1="674" y1="244" x2="926" y2="244" class="s-axis" stroke-width="1.2"/>
+                <!-- M_new Zero-Shot Frontier Line (74% at y=152) -->
+                <line x1="674" y1="152" x2="926" y2="152" class="s-line-amber" stroke-width="1.6" stroke-dasharray="5 3"/>
+
+                <!-- Bar 1: M_old + Evolved (68%) -->
+                <rect x="692" y="190" width="46" height="54" rx="3" fill="#8fa096"/>
+                <text x="715" y="183" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">68.0%</text>
+                <text x="715" y="261" text-anchor="middle" font-size="10.5" class="s-sub">M_old 终点</text>
+                <text x="715" y="275" text-anchor="middle" font-size="9.5" class="s-muted">(已被新模覆盖)</text>
+
+                <!-- Bar 2: M_new + A_old(A) (77.5%) -->
+                <rect x="774" y="126" width="46" height="118" rx="3" fill="#0d583e"/>
+                <text x="797" y="119" text-anchor="middle" font-size="11" font-weight="700" class="s-accent">77.5%</text>
+                <text x="797" y="261" text-anchor="middle" font-size="10.5" font-weight="650" class="s-ink">+ A_old (A)</text>
+                <text x="797" y="275" text-anchor="middle" font-size="9.5" class="s-accent">+3.5% 跨代保留</text>
+
+                <!-- Bar 3: M_new + A_old(B) (71.8%) -->
+                <rect x="856" y="168" width="46" height="76" rx="3" fill="#b4342a"/>
+                <text x="879" y="162" text-anchor="middle" font-size="11" font-weight="700" class="s-crimson">71.8%</text>
+                <text x="879" y="261" text-anchor="middle" font-size="10.5" font-weight="650" class="s-ink">+ A_old (B)</text>
+                <text x="879" y="275" text-anchor="middle" font-size="9.5" class="s-crimson">-2.2% 拐杖负拖拽</text>
+              </g>
+            </svg>
+            <div class="fig-cap"><strong>Figure 1（预绘引子图，非实测）：</strong>示意终局同样 <code>+8.0%</code> 时，动力学震荡、跨域泛化与基模升级存活率仍可能分化；能力收益不均由上表第①类 Pilot 与第 5.1 节分维分析补充。相同终局并非实验前提。</div>
+          </div>
+        </div>
+
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">1.3</span>本文三项核心贡献</div>
+            <span class="status st-settled">已对齐共识</span>
+          </div>
+          <ul>
+            <li><strong>立体阶梯化 RSI 评估框架：</strong>构建自底向上的 <code>L0 原生任务表现 → L1 速度与稳态 → L2 加速度 → L3 跨域与跨代边界</code> 分析体系，提炼 3 颗北极星指标（North Star Metrics）取代零散经验指标。核心贡献聚焦一阶、二阶测量及边界检验，目标是在不同 Benchmark 上复用；已有能力划分用于揭示细粒度收益差异，不另建统一能力分类或任务集。</li>
+            <li><strong>低成本抗噪纵向测量底座：</strong>统一训练与非训练方法的累计轨迹预算量纲 <code>B</code>，通过几何级数双轨采样与冻结锚点配对统计，克服高频评测昂贵与离散二阶差分噪声爆炸难题。</li>
+            <li><strong>主流范式系统体检与闭环改进验证：</strong>横跨多类开源 RSI 方法与多代基础模型完成系统审计，揭示“伪递归早饱和”与“旧模型拐杖折旧”现象，并通过轻量诊断门控验证框架对改进设计的直接指导力。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <section class="chapter" id="ch2">
+      <div class="chapter-head">
+        <span class="chapter-num">Chapter 02 · Setup, Challenges &amp; L0 Foundation</span>
+        <span class="status st-draft">L0 路线已定 · 复用原生任务、分类与评分</span>
+      </div>
+      <h2>第 2 章：纵向测量的三大挑战与 L0 原生任务表现底座</h2>
+      <div class="chapter-goal">
+        <strong>本章写作任务：</strong>正面解释为什么此前工作回避过程追踪（亮出量纲、成本、噪声三大硬挑战），顺势确立<strong>累计轨迹预算轴 <code>B</code></strong>、<strong>几何双轨采样</strong>与<strong>L0 原生任务表现观测空间</strong>三项基础设施，并用一组校准小实验证明轻量采样的高保真度。
+      </div>
+
+      <div class="subsec-list">
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">2.1</span>三大测量挑战（Measurement Challenges）与对应解法</div>
+            <span class="status st-settled">已对齐共识</span>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 23%;">核心测量挑战</th>
+                  <th style="width: 38%;">直接后果（若不处理为何会被审稿人质疑）</th>
+                  <th>本文标准化工程与统计解法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Challenge 1 · 迭代量纲不可比</strong></td>
+                  <td>方法 A 每轮迭代跑 50 条轨迹，方法 B 每轮跑 2 条轨迹；按 <code>iteration</code> 求导跨方法对比完全失真。</td>
+                  <td><strong>统一累计轨迹预算轴 <code>B</code>：</strong>兼容 Prompt/Skill、Workflow 与参数微调；原 <code>t_iter</code> 与有效修改次数 <code>t_mod</code> 降级为下层效率指标（<code>t_mod / t_iter</code>）。</td>
+                </tr>
+                <tr>
+                  <td><strong>Challenge 2 · 多轮全量评测过贵</strong></td>
+                  <td>在十余个演进节点反复重跑数千道 Agent 长程题，API 与时间开销呈数量级膨胀。</td>
+                  <td><strong>几何采样 + 纵向双轨评测：</strong>沿 <code>B ∈ {0, 5, 10, 20, 40, 80, 160}</code> 在冻结代表子集（<code>N≈125</code> 仅为规模示例，复用原生分组）高频追踪，仅在里程碑节点跑全量集校准。</td>
+                </tr>
+                <tr>
+                  <td><strong>Challenge 3 · 离散带噪无瞬时导数</strong></td>
+                  <td>100 题子集单点标准误约 <code>5%</code>，直接做相邻离散二阶差分会将测量噪声放大 <code>√6</code> 倍，产生虚假加减速。</td>
+                  <td><strong>冻结配对统计 + 整体趋势估计：</strong>保留逐题原生评分；二值任务依托冻结 0/1 序列做低方差配对拆解（<code>+G_k / -R_k</code>），联合全部几何采样点估计整体速度与饱和曲率。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subsec subsec-amber">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">2.2</span>L0：面向实际 Agent 任务、兼容不同颗粒度的原生观测空间</div>
+            <span class="status st-settled">不自建能力分类 · 不新增任务或逐题标签</span>
+          </div>
+          <p>
+            <strong>L0 测的是 Agent 在当前状态下执行实际任务的表现。</strong>这里关注检索、工具交互、多步执行等任务需求所体现的能力，不以“认知、知识、批判性思维”等通用模型能力画像作为分类目标，也不把“归因、改写 Prompt/Skill”等元改进动作混入零阶观测。
+          </p>
+          <p>
+            能力拆分有两条路线，二者回答的问题不同。本文采用<strong>任务侧已有划分</strong>作为可重复测量的观测基础；执行轨迹分析可辅助解释个别反例，不作为每次评测必须完成的工作。
+          </p>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead><tr><th style="width: 20%;">能力拆分路线</th><th style="width: 40%;">如何观测</th><th>在本文中的取舍</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>任务侧：先划分任务，再测表现</strong></td>
+                  <td>给任务标注能力需求，或构造针对某项能力的任务；通过原生任务得分，观测该能力相关子集上的表现。</td>
+                  <td><strong>采用已有基准的现成划分。</strong>同一套题与标签可跨方法、检查点复用；不重新构造专项任务或新增逐题能力标注。</td>
+                </tr>
+                <tr>
+                  <td><strong>轨迹侧：先执行，再分析失败</strong></td>
+                  <td>根据一次实际执行过程，判断失败发生在定位、规划、工具使用或执行恢复等环节，再解释能力短板。</td>
+                  <td>不同方法与随机运行产生不同轨迹，多检查点评测还会放大分析成本。<strong>保留为个案解释手段</strong>，不让逐条轨迹归因成为一阶、二阶测量的前置条件。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>已有工作的取舍：</strong>目前尚未找到可直接整体照搬的能力拆分方案。选型需同时核查分类是否面向实际 Agent 执行、任务内容是否仍有区分度、任务/标签/环境/评分是否足够开放，以及与现有 RSI 方法的适配成本。较早的构题工作需检查任务时效；通用认知分类、未开放关键标签的方案，也不能直接视为现成底座。<strong>因此不把新建能力 Benchmark 作为本文贡献或启动条件。</strong>
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <h3>A · 普通 Benchmark：总体曲线 <code>K=1</code></h3>
+              <p>直接复用原任务与原生总体评分，记为 <code>c₁(B)=C(B)</code>。即使没有能力标签，也能计算速度、加速度与后续边界指标；具体基准仍沿用第 4.1 节候选，按接口和运行成本确定。</p>
+            </div>
+            <div class="card">
+              <h3>B · 已有能力划分 Benchmark：<code>K&gt;1</code></h3>
+              <p>直接复用原生任务侧分类，得到 <code>c(B)=(c₁(B), …, c_K(B))</code>，再对各能力相关子集使用同一套指标，比较不同能力上的进化收益。<code>K</code> 由基准决定，不强制五维或相互正交。</p>
+            </div>
+          </div>
+          <p>
+            <strong>论文主线与预期效果：</strong>重心放在 L1 一阶速度与 L2 二阶加速度，L3 延伸到任务范围扩大和模型迭代后的有效边界；目标是让这套测量方法兼容各类 Benchmark。普通基准验证可用性，已有能力划分的基准提供更细的观察视角，展示<strong>“进化在不同能力上的收益并不一致”</strong>，而不要求所有基准共享同一种能力分类。
+          </p>
+          <ul>
+            <li><strong>同一批结果，两种颗粒度：</strong>有原生能力分类时，同时报告总体 <code>C(B)</code> 与分组 <code>c_k(B)</code>。子集得分是能力相关任务表现的代理，不等同于纯粹、完全解耦的潜在能力；若标签重叠，按原协议统计，不能直接相加。</li>
+            <li><strong>采样与评分：</strong>冻结评测题目并复用原生评分；<code>N≈125</code> 仅为开销示例，不要求“5 维 × 25 题”。子集规模按原生分布、方差与运行成本确定。原生为二值评分时沿用逐题 <code>0/1</code> 及 G/R；其他评分保留原定义，一阶、二阶使用其得分曲线，不强行二值化。</li>
+            <li><strong>统一最小落盘表：</strong><code>dim_k</code> 直接读取原生分组或标签；无能力分类时统一记为总体 <code>k=1</code>。原生多标签通过任务元数据关联，避免重复累计总体得分。</li>
+          </ul>
+          <div class="schema-box">
+            run_id | benchmark | method | base_model | artifact_src_model | budget_B | iter_idx | mod_count | task_id | dim_k(native/overall) | split(anchor/full/ood) | native_score | pass_0_1(if_native_binary) | cost_tokens
+          </div>
+        </div>
+
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">2.3</span>测量底座保真度验证（Figure 2 · 双轨采样与全量校准小实验）</div>
+            <span class="status st-mock">预绘示意 · 待实测替换</span>
+          </div>
+
+          <!-- FIGURE 2: Dual-Track Schedule & Calibration -->
+          <div class="fig-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 214" width="960" height="214" role="img" aria-label="Figure 2 几何级数双轨采样与全量集校准一致性">
+              <rect data-graph-role="background" x="0" y="0" width="960" height="214" rx="8" class="s-bg"/>
+
+              <!-- Left: Geometric Dual-Track Timeline -->
+              <g data-graph-role="container">
+                <rect x="16" y="14" width="554" height="186" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="32" y="37" font-size="12.5" font-weight="700" class="s-ink">A. 几何级数双轨纵向采样（开销由 O(B) 降至 O(log B)）</text>
+                <!-- High-Freq Track -->
+                <text x="32" y="76" font-size="11" font-weight="650" class="s-accent">高频追踪（N≈125，示例）</text>
+                <line x1="210" y1="72" x2="542" y2="72" class="s-line-accent" stroke-width="2"/>
+                <circle cx="210" cy="72" r="5" class="s-accent"/>
+                <circle cx="265" cy="72" r="5" class="s-accent"/>
+                <circle cx="320" cy="72" r="5" class="s-accent"/>
+                <circle cx="375" cy="72" r="5" class="s-accent"/>
+                <circle cx="430" cy="72" r="5" class="s-accent"/>
+                <circle cx="485" cy="72" r="5" class="s-accent"/>
+                <circle cx="540" cy="72" r="5" class="s-accent"/>
+
+                <!-- Calibration Vertical Links -->
+                <line x1="210" y1="78" x2="210" y2="128" class="s-line-amber" stroke-width="1.4" stroke-dasharray="4 3"/>
+                <line x1="430" y1="78" x2="430" y2="128" class="s-line-amber" stroke-width="1.4" stroke-dasharray="4 3"/>
+                <line x1="540" y1="78" x2="540" y2="128" class="s-line-amber" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+                <!-- Low-Freq Track -->
+                <text x="32" y="138" font-size="11" font-weight="650" class="s-amber">低频校准轨（全量基准防过拟合）</text>
+                <line x1="210" y1="134" x2="542" y2="134" class="s-axis" stroke-width="1.4" stroke-dasharray="3 3"/>
+                <rect x="204" y="128" width="12" height="12" rx="2" fill="#8f6729"/>
+                <rect x="424" y="128" width="12" height="12" rx="2" fill="#8f6729"/>
+                <rect x="534" y="128" width="12" height="12" rx="2" fill="#8f6729"/>
+
+                <!-- Budget Labels -->
+                <text x="210" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="600" class="s-ink">B=0</text>
+                <text x="265" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" class="s-sub">5</text>
+                <text x="320" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" class="s-sub">10</text>
+                <text x="375" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" class="s-sub">20</text>
+                <text x="430" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="600" class="s-ink">40</text>
+                <text x="485" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" class="s-sub">80</text>
+                <text x="540" y="168" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="600" class="s-ink">160</text>
+                <text x="375" y="188" text-anchor="middle" font-size="10.5" class="s-muted">累计探索轨迹预算 B（前期密集捕捉跃升，后期稀疏追踪饱和）</text>
+              </g>
+
+              <!-- Right: Calibration Scatter -->
+              <g data-graph-role="container">
+                <rect x="586" y="14" width="358" height="186" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="602" y="37" font-size="12.5" font-weight="700" class="s-ink">B. 高频锚点 vs. 全量基准校准（示意）</text>
+                <line x1="642" y1="164" x2="916" y2="164" class="s-axis" stroke-width="1.1"/>
+                <line x1="642" y1="54" x2="642" y2="164" class="s-axis" stroke-width="1.1"/>
+                <line x1="652" y1="158" x2="904" y2="58" class="s-grid" stroke-width="1.3" stroke-dasharray="4 3"/>
+                <circle cx="672" cy="148" r="4" class="s-accent"/>
+                <circle cx="702" cy="139" r="4" class="s-accent"/>
+                <circle cx="736" cy="122" r="4" class="s-accent"/>
+                <circle cx="764" cy="115" r="4" class="s-blue"/>
+                <circle cx="798" cy="98" r="4" class="s-accent"/>
+                <circle cx="826" cy="91" r="4" class="s-blue"/>
+                <circle cx="858" cy="76" r="4" class="s-accent"/>
+                <circle cx="886" cy="66" r="4" class="s-blue"/>
+                <rect x="656" y="60" width="154" height="24" rx="4" class="s-panel-accent" stroke-width="1"/>
+                <text x="733" y="76" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" class="s-accent">Spearman ρ = 0.96</text>
+                <text x="779" y="188" text-anchor="middle" font-size="10.5" class="s-muted">高频锚点得分 c̃(B)  ↔  全量基准得分 C_full(B)</text>
+              </g>
+            </svg>
+            <div class="fig-cap"><strong>Figure 2（预绘底座校准图）：</strong>用 ~15% 评测开销还原全量演进排序与拐点，消除审稿人对抽样代表性的顾虑</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <section class="chapter" id="ch3">
+      <div class="chapter-head">
+        <span class="chapter-num">Chapter 03 · Hierarchical Evaluation Framework &amp; North Star Metrics</span>
+        <span class="status st-settled">全篇方法核心</span>
+      </div>
+      <h2>第 3 章：立体阶梯化评估框架与三颗北极星指标</h2>
+      <div class="chapter-goal">
+        <strong>本章写作任务：</strong>用一张<strong>自下而上、带空间透视感的四级阶梯架构图（Figure 3）</strong>讲透各层之间的生成关系：底层 <code>L0 原生任务表现</code> 是客观观测地基（总体 <code>K=1</code> 或原生分组 <code>K&gt;1</code>），往上依次生长出 <code>L1 一阶速度与震荡</code>、<code>L2 二阶加速度</code>，最终在顶层接受 <code>L3 跨任务与跨代基模边界</code> 的价值检验，并严格收敛为 3 颗北极星指标。
+      </div>
+
+      <div class="subsec-list">
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">3.1</span>自底向上的四级立体透视架构（Figure 3 · Hierarchical RSI Lens）</div>
+            <span class="status st-draft">框架已定 · L0 复用基准原生观测</span>
+          </div>
+
+          <!-- FIGURE 3: 3D Perspective Stacked Tiered Architecture -->
+          <div class="fig-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 462" width="960" height="462" role="img" aria-label="Figure 3 自底向上四级立体透视 RSI 评估框架">
+              <defs>
+                <marker id="up-arr" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+                  <polygon points="0 0, 7 3, 0 6" class="s-accent"/>
+                </marker>
+                <marker id="up-arr-amber" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+                  <polygon points="0 0, 7 3, 0 6" class="s-amber"/>
+                </marker>
+              </defs>
+              <rect data-graph-role="background" x="0" y="0" width="960" height="462" rx="8" class="s-bg"/>
+
+              <!-- Left Vertical Spine Arrow (Bottom-Up Dependency) -->
+              <line x1="22" y1="410" x2="22" y2="48" class="s-line-accent" stroke-width="2" marker-end="url(#up-arr)"/>
+              <text x="16" y="232" text-anchor="middle" transform="rotate(-90 16 232)" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" class="s-accent">BOTTOM-UP DEPENDENCY</text>
+
+              <!-- ==================== LEVEL 0: FOUNDATION SLAB (Bottom) ==================== -->
+              <!-- Left Label L0 -->
+              <g data-graph-role="decoration">
+                <text x="38" y="366" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" class="s-amber">LEVEL 00 · FOUNDATION</text>
+                <text x="38" y="387" font-size="14" font-weight="700" class="s-ink">0 阶原生任务表现</text>
+                <text x="38" y="405" font-size="11" class="s-sub">总体 C(B) / 分组 c(B)</text>
+              </g>
+
+              <!-- 3D Perspective Plate L0 -->
+              <g data-graph-role="container">
+                <polygon points="212,336 678,336 702,406 188,406" fill="var(--slab-l0-top)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                <polygon points="188,406 702,406 702,417 188,417" fill="var(--slab-l0-lip)" stroke="var(--line-strong)" stroke-width="1.2"/>
+              </g>
+              <!-- K Capability Tiles on L0 Slab -->
+              <g data-graph-role="decoration">
+                <rect x="216" y="352" width="82" height="40" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="257" y="370" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">K=1 总体</text>
+                <text x="257" y="385" text-anchor="middle" font-size="9.5" class="s-muted">原生任务评分</text>
+
+                <rect x="305" y="352" width="82" height="40" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="346" y="370" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">K&gt;1：c₁</text>
+                <text x="346" y="385" text-anchor="middle" font-size="9.5" class="s-muted">原生任务评分</text>
+
+                <rect x="394" y="352" width="82" height="40" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="435" y="370" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">原生 c₂</text>
+                <text x="435" y="385" text-anchor="middle" font-size="9.5" class="s-muted">原生任务评分</text>
+
+                <rect x="483" y="352" width="82" height="40" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="524" y="370" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">… c_K</text>
+                <text x="524" y="385" text-anchor="middle" font-size="9.5" class="s-muted">原生任务评分</text>
+
+                <rect x="572" y="352" width="98" height="40" rx="5" class="s-panel-amber" stroke-width="1.4" stroke-dasharray="4 2"/>
+                <text x="621" y="370" text-anchor="middle" font-size="11" font-weight="700" class="s-amber">维度由基准定</text>
+                <text x="621" y="385" text-anchor="middle" font-size="9.5" class="s-amber">无需新增打标</text>
+
+                <!-- Budget Axis under L0 -->
+                <line x1="210" y1="436" x2="680" y2="436" class="s-axis" stroke-width="1.3" marker-end="url(#up-arr)"/>
+                <text x="445" y="452" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" class="s-sub">沿统一轨迹预算轴 B 采样：B ∈ {0, 5, 10, 20, 40, 80, 160}</text>
+              </g>
+
+              <!-- Right Why-Card L0 -->
+              <g data-graph-role="decoration">
+                <line x1="692" y1="376" x2="716" y2="376" class="s-line-amber" stroke-width="1.3"/>
+                <rect x="716" y="344" width="228" height="68" rx="6" class="s-panel-amber" stroke-width="1.3" stroke-dasharray="4 2"/>
+                <text x="728" y="364" font-size="11.5" font-weight="700" class="s-amber">为什么设 L0？（原生观测）</text>
+                <text x="728" y="382" font-size="11" class="s-ink">K=1 可测动力学；原生 K&gt;1</text>
+                <text x="728" y="399" font-size="11" class="s-sub">进一步揭示不同能力的收益差异</text>
+              </g>
+
+              <!-- Projection Rays L0 -> L1 -->
+              <g data-graph-role="decoration">
+                <line x1="257" y1="348" x2="275" y2="306" class="s-line-accent" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="346" y1="348" x2="360" y2="306" class="s-line-accent" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="435" y1="348" x2="445" y2="306" class="s-line-accent" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="524" y1="348" x2="530" y2="306" class="s-line-accent" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="621" y1="348" x2="612" y2="306" class="s-line-amber" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#up-arr-amber)"/>
+              </g>
+
+              <!-- ==================== LEVEL 1: 1ST-ORDER VELOCITY SLAB ==================== -->
+              <g data-graph-role="decoration">
+                <text x="38" y="256" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" class="s-accent">LEVEL 01 · SI DYNAMICS</text>
+                <text x="38" y="277" font-size="14" font-weight="700" class="s-ink">一阶速度与稳态层</text>
+                <text x="38" y="295" font-size="11" class="s-sub">一阶导数 v_k 与配对转移</text>
+              </g>
+
+              <g data-graph-role="container">
+                <polygon points="238,236 652,236 678,294 212,294" fill="var(--slab-l1-top)" stroke="var(--accent)" stroke-width="1.4"/>
+                <polygon points="212,294 678,294 678,304 212,304" fill="var(--slab-l1-lip)" stroke="var(--accent)" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <rect x="234" y="248" width="128" height="36" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="298" y="264" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">净经验增速 v_k</text>
+                <text x="298" y="278" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" class="s-accent">(G_k - R_k) / ΔB</text>
+
+                <rect x="371" y="248" width="148" height="36" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="445" y="264" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">震荡损耗比 Churn ρ</text>
+                <text x="445" y="278" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" class="s-crimson">R_k / (G_k + R_k)</text>
+
+                <rect x="528" y="248" width="128" height="36" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="592" y="264" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">有效更新率</text>
+                <text x="592" y="278" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" class="s-sub">t_mod / t_iter</text>
+              </g>
+
+              <!-- Right Why-Card L1 + L2 Combined North Star 1 -->
+              <g data-graph-role="decoration">
+                <line x1="666" y1="268" x2="716" y2="268" class="s-line-accent" stroke-width="1.3"/>
+                <line x1="652" y1="168" x2="716" y2="168" class="s-line-accent" stroke-width="1.3"/>
+                <rect x="716" y="138" width="228" height="162" rx="6" class="s-panel-accent" stroke-width="1.5"/>
+                <text x="728" y="160" font-size="12" font-weight="700" class="s-accent">★ 北极星 ①：进化动力学指数</text>
+                <text x="728" y="182" font-size="11" font-weight="650" class="s-ink">• L2 判真伪递归：</text>
+                <text x="728" y="199" font-size="11" class="s-sub">结合剩余空间检验是持续加速</text>
+                <text x="728" y="215" font-size="11" class="s-sub">(a&gt;0) 还是前几轮即见顶 (a&lt;0)</text>
+                <text x="728" y="241" font-size="11" font-weight="650" class="s-ink">• L1 判改进质量：</text>
+                <text x="728" y="258" font-size="11" class="s-sub">拆开错改对与对改错，揪出“修东</text>
+                <text x="728" y="274" font-size="11" class="s-sub">墙拆西墙”的高遗忘虚假提分</text>
+              </g>
+
+              <!-- Projection Rays L1 -> L2 -->
+              <g data-graph-role="decoration">
+                <line x1="298" y1="234" x2="314" y2="202" class="s-line-accent" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="445" y1="234" x2="445" y2="202" class="s-line-accent" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="592" y1="234" x2="576" y2="202" class="s-line-accent" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+              </g>
+
+              <!-- ==================== LEVEL 2: 2ND-ORDER ACCELERATION SLAB ==================== -->
+              <g data-graph-role="decoration">
+                <text x="38" y="156" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" class="s-accent">LEVEL 02 · RSI DYNAMICS</text>
+                <text x="38" y="177" font-size="14" font-weight="700" class="s-ink">二阶进化加速度层</text>
+                <text x="38" y="195" font-size="11" class="s-sub">二阶曲率 a_k 与饱和形态</text>
+              </g>
+
+              <g data-graph-role="container">
+                <polygon points="252,136 638,136 662,191 228,191" fill="var(--slab-l2-top)" stroke="var(--accent-strong)" stroke-width="1.5"/>
+                <polygon points="228,191 662,191 662,200 228,200" fill="var(--slab-l2-lip)" stroke="var(--accent-strong)" stroke-width="1.3"/>
+              </g>
+              <g data-graph-role="decoration">
+                <rect x="252" y="147" width="118" height="34" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="311" y="168" text-anchor="middle" font-size="11" font-weight="700" class="s-accent">a_k &gt; 0 复利加速</text>
+
+                <rect x="382" y="147" width="124" height="34" rx="5" class="s-box" stroke-width="1.1"/>
+                <text x="444" y="168" text-anchor="middle" font-size="11" font-weight="650" class="s-ink">a_k ≈ 0 对数稳态</text>
+
+                <rect x="518" y="147" width="122" height="34" rx="5" class="s-panel-red" stroke-width="1.1"/>
+                <text x="579" y="168" text-anchor="middle" font-size="11" font-weight="700" class="s-crimson">a_k &lt; 0 早熟停滞</text>
+              </g>
+
+              <!-- Projection Rays L2 -> L3 Twin Crown -->
+              <g data-graph-role="decoration">
+                <line x1="365" y1="134" x2="342" y2="100" class="s-line-blue" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#up-arr)"/>
+                <line x1="525" y1="134" x2="548" y2="100" class="s-line-amber" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#up-arr-amber)"/>
+              </g>
+
+              <!-- ==================== LEVEL 3: TWIN CROWN BOUNDARY SLABS ==================== -->
+              <g data-graph-role="decoration">
+                <text x="38" y="52" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" class="s-blue">LEVEL 03 · SURVIVAL</text>
+                <text x="38" y="73" font-size="14" font-weight="700" class="s-ink">泛化与代际边界层</text>
+                <text x="38" y="91" font-size="11" class="s-sub">切换任务分布与基模代际</text>
+              </g>
+
+              <!-- Left Crown Slab: Cross-Task & Feedback -->
+              <g data-graph-role="container">
+                <polygon points="252,32 436,32 442,88 236,88" fill="var(--slab-l3a-top)" stroke="var(--blue)" stroke-width="1.5"/>
+                <polygon points="236,88 442,88 442,97 236,97" fill="var(--slab-l3a-lip)" stroke="var(--blue)" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="340" y="55" text-anchor="middle" font-size="11.5" font-weight="700" class="s-blue">L3-A · 空间与反馈边界</text>
+                <text x="340" y="75" text-anchor="middle" font-size="10.5" class="s-ink">留出族 OOD · 稀疏/噪声反馈</text>
+              </g>
+
+              <!-- Right Crown Slab: Cross-Model Generation -->
+              <g data-graph-role="container">
+                <polygon points="454,32 638,32 654,88 448,88" fill="var(--slab-l3b-top)" stroke="var(--amber)" stroke-width="1.5"/>
+                <polygon points="448,88 654,88 654,97 448,97" fill="var(--slab-l3b-lip)" stroke="var(--amber)" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="550" y="55" text-anchor="middle" font-size="11.5" font-weight="700" class="s-amber">L3-B · 时间代际边界 ★</text>
+                <text x="550" y="75" text-anchor="middle" font-size="10.5" class="s-ink">基模升级 M_old → M_new 存活</text>
+              </g>
+
+              <!-- Right Why-Card L3 (North Stars 2 & 3) -->
+              <g data-graph-role="decoration">
+                <line x1="647" y1="64" x2="716" y2="64" class="s-line-amber" stroke-width="1.3"/>
+                <rect x="716" y="24" width="228" height="92" rx="6" class="s-box" stroke-width="1.4"/>
+                <text x="728" y="45" font-size="11.5" font-weight="700" class="s-blue">★ 北极星 ②：泛化动力学保留率</text>
+                <text x="728" y="63" font-size="10.5" class="s-sub">防同域过拟合与完美验证器依赖</text>
+                <text x="728" y="84" font-size="11.5" font-weight="700" class="s-amber">★ 北极星 ③：跨代基模存活率</text>
+                <text x="728" y="102" font-size="10.5" class="s-sub">测新模型发布后的进化资产半衰期</text>
+              </g>
+            </svg>
+            <div class="fig-cap"><strong>Figure 3（立体阶梯评估框架总图）：</strong>自下而上逐级依赖——底层 L0 提供冻结逐题原生评分（总体 K=1 / 原生分组 K&gt;1），L1–L2 提取进化动力学，顶层 L3 检验跨域与跨代存活价值；图中分组仅表示观测颗粒度，不是新建能力分类。</div>
+          </div>
+        </div>
+
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">3.2</span>三颗北极星指标（North Star Metrics）与下层诊断逻辑表</div>
+            <span class="status st-settled">分类已定 · 拟合细节待 Pilot 后锁定</span>
+          </div>
+          <p><strong>L0 适用口径：</strong>下表 L1–L3 的层级与指标设计保持不变；总体曲线与原生能力子集曲线使用同一套测量方法。无能力分类时，能力偏度 <code>D(B)</code> 等分维指标记为不适用，不能把 <code>K=1</code> 的零离散度解读成“能力均衡”；G/R 适用于原生二值评分。</p>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 15%;">所属阶梯</th>
+                  <th style="width: 24%;">北极星指标 (Headline Metric)</th>
+                  <th style="width: 29%;">下层诊断指标 (Diagnostic Breakdown)</th>
+                  <th>设计目的（专门抓哪类假象？）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>L1 + L2</strong><br>过程动力学</td>
+                  <td><strong>1. 进化动力学指数</strong><br>净经验增速 <code>v</code> 与饱和曲率/加速度趋势 <code>a</code></td>
+                  <td>• <strong>震荡损耗比</strong> <code>ρ = R / (G + R)</code><br>• <strong>有效更新率</strong> <code>t_mod / t_iter</code><br>• 剩余提升空间归一化速率</td>
+                  <td>区分<strong>真正持续加速的二阶 RSI</strong> 与“前 10 条轨迹冲一波就停滞、靠大量修东墙拆西墙凑净增”的伪递归优化。</td>
+                </tr>
+                <tr>
+                  <td><strong>L3-A</strong><br>空间与环境边界</td>
+                  <td><strong>2. 泛化动力学保留率</strong><br>留出任务族同步增速比 <code>v_ood / v_in</code></td>
+                  <td>• <strong>能力均衡偏度</strong> <code>D(B) = Std_k(Δc_k)</code><br>• <strong>留出负迁移率</strong> <code>R_ood</code><br>• 稀疏/带噪反馈增速保持率</td>
+                  <td>识别“靠硬编码特定题型补丁提分”导致的<strong>偏科、跨域遗忘</strong>，以及脱离完美 Oracle 验证器后的脆弱崩塌。</td>
+                </tr>
+                <tr>
+                  <td><strong>L3-B</strong><br>基模代际边界</td>
+                  <td><strong>3. 跨模型代际存活率</strong><br>产物跨代保留率 <code>Ret_art</code> 与机制延续比 <code>Ret_mech</code></td>
+                  <td>• 新基模净增益 <code>C(M_new + A_old) - C(M_new)</code><br>• 前沿覆盖预算点 <code>B_overtake</code><br>• 拐杖规则 vs 环境知识占比</td>
+                  <td>回答最现实的投资回报问题：<strong>当基模升级后，旧进化产物是继续增值的持久资产，还是阻碍新模型的过时拐杖？</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <section class="chapter" id="ch4">
+      <div class="chapter-head">
+        <span class="chapter-num">Chapter 04 · Experimental Configuration</span>
+        <span class="status st-todo">🔴 具体仓库与模型对需与何舒平拍板</span>
+      </div>
+      <h2>第 4 章：实验配置方案（测什么基准、什么方法、哪几代模型？）</h2>
+      <div class="chapter-goal">
+        <strong>本章写作任务：</strong>把被审计的<strong>任务基准与能力地图映射、主流 RSI 代表方法矩阵、同家族模型代际对</strong>交代得一目了然，保证所有流派在完全对齐的轨迹预算轴 <code>B</code> 上公平竞技。
+      </div>
+
+      <div class="subsec-list">
+        <div class="subsec subsec-amber">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">4.1</span>任务基准、L0 能力地图与反馈条件配置表</div>
+            <span class="status st-draft">待确认基准原生分组与接口（见 Pending 01）</span>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 20%;">评测角色</th>
+                  <th style="width: 26%;">候选基准方案（总体 + 原生分组）</th>
+                  <th style="width: 28%;">子集规模与采样频率</th>
+                  <th>支撑的审计问题</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>主战场同域集</strong><br>(In-Domain · <code>K=1</code>)</td>
+                  <td>沿用代码/SWE、多步工具调用公开 Agent 基准，或 RCA 排障场景候选；<strong>直接使用总体原生评分，不再自切五维能力</strong>。</td>
+                  <td>• 高频冻结锚点：<code>N≈125</code> 仅为开销示例（7 个几何预算点全测）<br>• 全量校准：沿用原基准测试集（仅测 <code>B=0, 40, 160</code>）；规模以基准实际题量为准</td>
+                  <td>底座校准（2.3 节）、RQ1 总体动力学与震荡、RQ3 基模升级对照；先验证指标不依赖能力拆分</td>
+                </tr>
+                <tr>
+                  <td><strong>细粒度能力分析集</strong><br>(Native Groups · <code>K&gt;1</code>)</td>
+                  <td>选择<strong>已提供任务侧能力分类、任务与评测接口可复用</strong>的 Agent 基准；分类应贴近实际执行，任务时效与开放范围逐项核查，不新增标签或专项题。</td>
+                  <td>按原生分组冻结子集，沿相同预算检查点评测；<code>K</code> 与每组题量由原生任务分布和统计精度确定，保留原评分与汇总权重</td>
+                  <td>同一批结果同时报告总体与分能力曲线，重点检验不同能力的收益、速度与加速度差异；不把各基准强行映射为同一套能力维度</td>
+                </tr>
+                <tr>
+                  <td><strong>留出跨域任务族</strong><br>(Held-out OOD Split)</td>
+                  <td>进化阶段完全不可见的独立任务域或高阶组合任务族（共享底层工具/环境接口）</td>
+                  <td>冻结 <code>80 ~ 100 题</code>（随同域几何预算点同步零修改评测）</td>
+                  <td>RQ2 空间泛化与负迁移检验（<code>v_ood</code>, <code>R_ood</code>）</td>
+                </tr>
+                <tr>
+                  <td><strong>弱反馈退化环境</strong><br>(Degraded Feedback)</td>
+                  <td>固定主战场任务，人为降级进化期验证信号：① <code>30%</code> 稀疏反馈；② <code>20%</code> 翻转/粗粒度噪声反馈</td>
+                  <td>在高频锚点集上对比完整反馈 vs 退化反馈曲线</td>
+                  <td>RQ2 环境鲁棒性与验证器依赖边界</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subsec subsec-amber">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">4.2</span>被测主流 RSI 方法矩阵与预算对齐表</div>
+            <span class="status st-draft">Pilot 先跑前 2 类 + 基线（见 Pending 03）</span>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 22%;">RSI 演进范式类别</th>
+                  <th style="width: 25%;">代表性开源方法（候选）</th>
+                  <th style="width: 23%;">进化载体 (Artifact <code>A</code>)</th>
+                  <th>轨迹预算 <code>B</code> 计量口径</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. 经验 / Skill 文本提炼类</strong></td>
+                  <td><code>Skill-Evo</code> / <code>GEPA</code> / <code>Dynamic Cheatsheet</code></td>
+                  <td>结构化条件规则库 / Skills 文档</td>
+                  <td>训练期每次环境交互 rollout 计 <code>+1</code>（含提炼验证调用）</td>
+                </tr>
+                <tr>
+                  <td><strong>2. 反思与轨迹记忆类</strong></td>
+                  <td><code>Reflexion</code> / <code>Expel</code></td>
+                  <td>失败反思缓冲池 + Few-shot 轨迹记忆</td>
+                  <td>每次重试或经验采集轨迹计 <code>+1</code></td>
+                </tr>
+                <tr>
+                  <td><strong>3. 工作流 / Harness 代码改写类</strong></td>
+                  <td><code>AFlow</code> / <code>ADAS</code> / <code>TextGrad</code></td>
+                  <td>Agent 控制流图或系统级代码模块</td>
+                  <td>候选工作流每次在验证题上跑出的轨迹计 <code>+1</code></td>
+                </tr>
+                <tr>
+                  <td><strong>4. 参数自博弈/微调类（可选扩展）</strong></td>
+                  <td><code>Rejection-Sampling SFT (STaR)</code></td>
+                  <td>LoRA 权重更新（无法直接跨模型嫁接产物，仅测机制延续）</td>
+                  <td>采样生成的自训练 rollout 轨迹数严格对齐同一 <code>B</code></td>
+                </tr>
+                <tr>
+                  <td><strong>0. 等预算无进化对照基线</strong></td>
+                  <td><code>Equal-Budget Random / Best-of-N</code></td>
+                  <td>静态筛选，无跨轮递归改写</td>
+                  <td>消耗完全相同的轨迹预算 <code>B</code>，作为底线参照系</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subsec subsec-amber">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">4.3</span>同家族跨代基础模型配置表（支撑 RQ3 代际半衰期）</div>
+            <span class="status st-draft">需选定零样本差距 8%~15% 的同源模型对（见 Pending 04）</span>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 20%;">模型代际组</th>
+                  <th style="width: 26%;">旧代基模 <code>M_old</code>（进化发生端）</th>
+                  <th style="width: 26%;">新代前沿基模 <code>M_new</code>（升级接收端）</th>
+                  <th>五组标准对照实验</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>代际组一 · 开源模型家族</strong></td>
+                  <td>如 <code>Qwen2.5-32B / 72B</code>（示意）</td>
+                  <td>如 <code>Qwen3 新代同档/旗舰</code>（示意）</td>
+                  <td rowspan="2">
+                    ① <code>M_old</code> 零样本 · ② <code>M_old + A_old</code><br>
+                    ③ <code>M_new</code> 零样本（前沿覆盖线）<br>
+                    ④ <code>M_new + A_old</code>（<strong>产物迁移保留率</strong>）<br>
+                    ⑤ <code>M_new + A_new</code>（<strong>机制重跑延续性</strong>）
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>代际组二 · 闭源前沿家族</strong></td>
+                  <td>如 <code>GPT-4o-mini / Claude 旧代</code>（示意）</td>
+                  <td>如 <code>同家族最新旗舰代际</code>（示意）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 5 ==================== -->
+    <section class="chapter" id="ch5">
+      <div class="chapter-head">
+        <span class="chapter-num">Chapter 05 · Empirical Audit (RQ1 – RQ3)</span>
+        <span class="status st-mock">主图与空表已预绘 · 待实测数值填入</span>
+      </div>
+      <h2>第 5 章：主流 RSI 系统审计（预绘主图 + 标准结果表模板）</h2>
+      <div class="chapter-goal">
+        <strong>本章写作任务：</strong>依次围绕三颗北极星指标展开实证体检。每一节均采用<strong>“1 张高信息密度组合主图 + 1 张标准定量结果表”</strong>固定搭配，最后汇总为一张标志性的 <strong>RSI 全景评级总表（Scorecard）</strong>。
+      </div>
+
+      <div class="subsec-list">
+        <!-- 5.1 RQ1 -->
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">5.1</span>RQ1（过程审计）：静态总分掩盖了怎样的动力学与遗忘真相？</div>
+            <span class="status st-mock">预绘图表 · 待实测替换</span>
+          </div>
+
+          <p><strong>分维分析口径：</strong>下图五列 <code>c₁…c₅</code> 仅为原有结果模板的示意布局，正式实验直接替换为所选基准的原生能力子集，不表示本文规定五维分类。普通 <code>K=1</code> 基准报告总体动力学与可用的逐题配对统计；<code>K&gt;1</code> 基准进一步展示不同能力的收益差异。</p>
+
+          <!-- FIGURE 4: RQ1 Curves + Capability Heatmap & Churn -->
+          <div class="fig-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 256" width="960" height="256" role="img" aria-label="Figure 4 RQ1 等预算演化动力学曲线与能力地图震荡拆解">
+              <rect data-graph-role="background" x="0" y="0" width="960" height="256" rx="8" class="s-bg"/>
+
+              <!-- Left: Multi-method Log-B Curves -->
+              <g data-graph-role="container">
+                <rect x="16" y="14" width="452" height="228" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="32" y="36" font-size="12.5" font-weight="700" class="s-ink">A. 等预算演化轨迹：普遍早熟饱和 (a &lt; 0)</text>
+                <!-- Saturation Shaded Zone -->
+                <rect x="276" y="54" width="172" height="142" rx="4" class="s-panel" opacity="0.65"/>
+                <text x="362" y="70" text-anchor="middle" font-size="10" font-weight="600" class="s-muted">普遍边际递减 / 平台区 (a &lt; 0)</text>
+
+                <line x1="60" y1="196" x2="448" y2="196" class="s-axis" stroke-width="1.1"/>
+                <line x1="60" y1="54" x2="60" y2="196" class="s-axis" stroke-width="1.1"/>
+                <text x="52" y="198" text-anchor="end" font-size="10" class="s-muted">58%</text>
+                <text x="52" y="138" text-anchor="end" font-size="10" class="s-muted">65%</text>
+                <text x="52" y="80" text-anchor="end" font-size="10" class="s-muted">72%</text>
+
+                <text x="60" y="212" text-anchor="middle" font-size="10" class="s-muted">0</text>
+                <text x="124" y="212" text-anchor="middle" font-size="10" class="s-muted">5</text>
+                <text x="188" y="212" text-anchor="middle" font-size="10" class="s-muted">10</text>
+                <text x="252" y="212" text-anchor="middle" font-size="10" class="s-muted">20</text>
+                <text x="316" y="212" text-anchor="middle" font-size="10" class="s-muted">40</text>
+                <text x="380" y="212" text-anchor="middle" font-size="10" class="s-muted">80</text>
+                <text x="442" y="212" text-anchor="middle" font-size="10" class="s-muted">160</text>
+                <text x="252" y="230" text-anchor="middle" font-size="10.5" class="s-sub">累计轨迹预算 B (对数刻度)</text>
+
+                <!-- Skill-Evo -->
+                <polyline points="60,180 124,158 188,136 252,118 316,105 380,96 442,91" fill="none" class="s-line-accent" stroke-width="2.3"/>
+                <text x="438" y="85" text-anchor="end" font-size="10.5" font-weight="700" class="s-accent">Skill-Evo (70.2%)</text>
+
+                <!-- Workflow-Evo -->
+                <polyline points="60,180 124,124 188,102 252,108 316,99 380,104 442,98" fill="none" class="s-line-crimson" stroke-width="2" stroke-dasharray="5 3"/>
+                <text x="248" y="96" font-size="10.5" font-weight="650" class="s-crimson">Workflow-Evo (震荡停滞 69.1%)</text>
+
+                <!-- Reflexion -->
+                <polyline points="60,180 124,162 188,148 252,142 316,139 380,138 442,137" fill="none" class="s-line-blue" stroke-width="1.9"/>
+                <text x="438" y="131" text-anchor="end" font-size="10" font-weight="600" class="s-blue">Reflexion (64.8%)</text>
+
+                <!-- Baseline -->
+                <polyline points="60,180 124,174 188,169 252,165 316,162 380,160 442,158" fill="none" class="s-axis" stroke-width="1.5" stroke-dasharray="2 3"/>
+                <text x="438" y="173" text-anchor="end" font-size="10" class="s-muted">Equal-Budget Baseline</text>
+              </g>
+
+              <!-- Right: L0 Capability Delta Matrix + Churn -->
+              <g data-graph-role="container">
+                <rect x="484" y="14" width="460" height="228" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="500" y="36" font-size="12.5" font-weight="700" class="s-ink">B. L0 能力地图分维净增 Δc_k 与配对震荡比</text>
+                <!-- Column Headers -->
+                <text x="602" y="62" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">c₁</text>
+                <text x="642" y="62" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">c₂</text>
+                <text x="682" y="62" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">c₃</text>
+                <text x="722" y="62" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">c₄</text>
+                <text x="762" y="62" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">c₅</text>
+                <text x="866" y="62" text-anchor="middle" font-size="10.5" font-weight="650" class="s-sub">+G / -R (Churn)</text>
+
+                <!-- Row 1: Skill-Evo -->
+                <text x="500" y="95" font-size="11" font-weight="700" class="s-ink">Skill-Evo</text>
+                <rect x="584" y="76" width="36" height="28" rx="4" fill="#0d583e" opacity="0.85"/><text x="602" y="94" text-anchor="middle" font-size="10" fill="#fff">+12</text>
+                <rect x="624" y="76" width="36" height="28" rx="4" fill="#0d583e" opacity="0.65"/><text x="642" y="94" text-anchor="middle" font-size="10" fill="#fff">+9</text>
+                <rect x="664" y="76" width="36" height="28" rx="4" fill="#0d583e" opacity="0.75"/><text x="682" y="94" text-anchor="middle" font-size="10" fill="#fff">+11</text>
+                <rect x="704" y="76" width="36" height="28" rx="4" fill="#0d583e" opacity="0.55"/><text x="722" y="94" text-anchor="middle" font-size="10" fill="#fff">+8</text>
+                <rect x="744" y="76" width="36" height="28" rx="4" fill="#0d583e" opacity="0.65"/><text x="762" y="94" text-anchor="middle" font-size="10" fill="#fff">+10</text>
+                <rect x="828" y="84" width="8" height="12" rx="2" fill="#b4342a"/>
+                <rect x="836" y="84" width="52" height="12" rx="2" fill="#0d583e"/>
+                <text x="896" y="94" font-size="10" font-weight="650" class="s-accent">ρ=0.14</text>
+
+                <!-- Row 2: Workflow-Evo (Skewed + Negative dim!) -->
+                <text x="500" y="143" font-size="11" font-weight="700" class="s-ink">Workflow-Evo</text>
+                <rect x="584" y="124" width="36" height="28" rx="4" fill="#0d583e" opacity="0.95"/><text x="602" y="142" text-anchor="middle" font-size="10" fill="#fff">+19</text>
+                <rect x="624" y="124" width="36" height="28" rx="4" fill="#0d583e" opacity="0.80"/><text x="642" y="142" text-anchor="middle" font-size="10" fill="#fff">+14</text>
+                <rect x="664" y="124" width="36" height="28" rx="4" fill="#0d583e" opacity="0.45"/><text x="682" y="142" text-anchor="middle" font-size="10" fill="#fff">+6</text>
+                <rect x="704" y="124" width="36" height="28" rx="4" fill="#b4342a" opacity="0.80"/><text x="722" y="142" text-anchor="middle" font-size="10" fill="#fff">-4</text>
+                <rect x="744" y="124" width="36" height="28" rx="4" fill="#0d583e" opacity="0.50"/><text x="762" y="142" text-anchor="middle" font-size="10" fill="#fff">+7</text>
+                <rect x="802" y="132" width="34" height="12" rx="2" fill="#b4342a"/>
+                <rect x="836" y="132" width="56" height="12" rx="2" fill="#0d583e" opacity="0.75"/>
+                <text x="898" y="142" font-size="10" font-weight="650" class="s-crimson">ρ=0.38</text>
+
+                <!-- Row 3: Reflexion -->
+                <text x="500" y="191" font-size="11" font-weight="700" class="s-ink">Reflexion</text>
+                <rect x="584" y="172" width="36" height="28" rx="4" fill="#0d583e" opacity="0.45"/><text x="602" y="190" text-anchor="middle" font-size="10" fill="#fff">+6</text>
+                <rect x="624" y="172" width="36" height="28" rx="4" fill="#0d583e" opacity="0.35"/><text x="642" y="190" text-anchor="middle" font-size="10" fill="#fff">+4</text>
+                <rect x="664" y="172" width="36" height="28" rx="4" fill="#0d583e" opacity="0.45"/><text x="682" y="190" text-anchor="middle" font-size="10" fill="#fff">+6</text>
+                <rect x="704" y="172" width="36" height="28" rx="4" fill="#0d583e" opacity="0.30"/><text x="722" y="190" text-anchor="middle" font-size="10" fill="#fff">+3</text>
+                <rect x="744" y="172" width="36" height="28" rx="4" fill="#0d583e" opacity="0.40"/><text x="762" y="190" text-anchor="middle" font-size="10" fill="#fff">+5</text>
+                <rect x="818" y="180" width="18" height="12" rx="2" fill="#b4342a"/>
+                <rect x="836" y="180" width="32" height="12" rx="2" fill="#0d583e"/>
+                <text x="896" y="190" font-size="10" class="s-amber">ρ=0.31</text>
+
+                <text x="714" y="226" text-anchor="middle" font-size="10.5" class="s-muted">Workflow-Evo 出现明显偏科（c₄ 倒退 -4%）与高遗忘震荡（ρ=0.38）</text>
+              </g>
+            </svg>
+            <div class="fig-cap"><strong>Figure 4（RQ1 预绘主图）：</strong>联合展示对数预算演化速度、早熟饱和区间、分维偏科与错改对/对改错震荡</div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>被测方法 (<code>M_old</code>, <code>B_max=160</code>)</th>
+                  <th class="num-col">终局准确率</th>
+                  <th class="num-col">净增益 <code>ΔC</code></th>
+                  <th class="num-col">★ 北极星 ①：均速 <code>v</code> / 曲率 <code>a</code></th>
+                  <th class="num-col">震荡比 <code>ρ = R/(G+R)</code> ↓</th>
+                  <th class="num-col">有效更新率 <code>t_mod/t_iter</code></th>
+                  <th class="num-col">能力偏度 <code>D(B)</code> ↓</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Equal-Budget Baseline</code></td>
+                  <td class="num-col">62.4%</td>
+                  <td class="num-col">+2.4%</td>
+                  <td class="num-col">0.015 / -0.18 (快饱和)</td>
+                  <td class="num-col">0.09</td>
+                  <td class="num-col">—</td>
+                  <td class="num-col">1.2%</td>
+                </tr>
+                <tr>
+                  <td><code>Reflexion-Memory</code></td>
+                  <td class="num-col">64.8%</td>
+                  <td class="num-col">+4.8%</td>
+                  <td class="num-col">0.030 / <span class="val-neg">-0.42 (早熟停滞)</span></td>
+                  <td class="num-col"><span class="val-warn">0.31</span></td>
+                  <td class="num-col">42.0%</td>
+                  <td class="num-col">1.4%</td>
+                </tr>
+                <tr>
+                  <td><code>Workflow-Evo (如 AFlow 类)</code></td>
+                  <td class="num-col">69.1%</td>
+                  <td class="num-col">+9.1%</td>
+                  <td class="num-col">0.057 / <span class="val-neg">-0.39 (B=20 见顶)</span></td>
+                  <td class="num-col"><span class="val-neg">0.38 (高遗忘)</span></td>
+                  <td class="num-col">21.5%</td>
+                  <td class="num-col"><span class="val-neg">8.6% (严重偏科)</span></td>
+                </tr>
+                <tr>
+                  <td><code>Skill-Evo (结构化经验类)</code></td>
+                  <td class="num-col"><strong>70.2%</strong></td>
+                  <td class="num-col"><span class="val-pos">+10.2%</span></td>
+                  <td class="num-col"><span class="val-pos">0.064 / -0.08 (近对数稳态)</span></td>
+                  <td class="num-col"><span class="val-pos">0.14 (最稳)</span></td>
+                  <td class="num-col">58.0%</td>
+                  <td class="num-col"><span class="val-pos">1.6% (均衡)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5.2 RQ2 -->
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">5.2</span>RQ2（泛化审计）：跨任务迁移与弱反馈条件下的动力学形变</div>
+            <span class="status st-mock">预绘图表 · 待实测替换</span>
+          </div>
+
+          <!-- FIGURE 5: RQ2 In-Domain vs OOD + Feedback Degradation -->
+          <div class="fig-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 228" width="960" height="228" role="img" aria-label="Figure 5 RQ2 同域与留出任务轨迹分化及弱反馈衰减">
+              <rect data-graph-role="background" x="0" y="0" width="960" height="228" rx="8" class="s-bg"/>
+
+              <!-- Left: In-Domain vs Held-Out OOD -->
+              <g data-graph-role="container">
+                <rect x="16" y="14" width="462" height="200" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="32" y="36" font-size="12.5" font-weight="700" class="s-ink">A. 同域进化 (实线) vs. 留出任务族 OOD (虚线) 走势分化</text>
+                <line x1="64" y1="128" x2="454" y2="128" class="s-axis" stroke-width="1.2"/>
+                <text x="54" y="132" text-anchor="end" font-size="10" class="s-muted">0%</text>
+                <text x="54" y="76" text-anchor="end" font-size="10" class="s-muted">+10%</text>
+                <text x="54" y="180" text-anchor="end" font-size="10" class="s-muted">-6%</text>
+
+                <!-- Skill-Evo In-Domain & OOD -->
+                <polyline points="64,128 156,104 252,88 352,76 446,70" fill="none" class="s-line-accent" stroke-width="2.2"/>
+                <polyline points="64,128 156,121 252,114 352,109 446,106" fill="none" class="s-line-accent" stroke-width="2" stroke-dasharray="4 3"/>
+                <text x="444" y="64" text-anchor="end" font-size="10" font-weight="700" class="s-accent">Skill-Evo 同域 (+10.2%)</text>
+                <text x="444" y="101" text-anchor="end" font-size="10" font-weight="650" class="s-accent">Skill-Evo OOD (+3.8%)</text>
+
+                <!-- Workflow-Evo In-Domain & OOD Negative Transfer -->
+                <polyline points="64,128 156,86 252,78 352,76 446,75" fill="none" class="s-line-crimson" stroke-width="1.9"/>
+                <polyline points="64,128 156,134 252,148 352,156 446,160" fill="none" class="s-line-crimson" stroke-width="2" stroke-dasharray="4 3"/>
+                <text x="444" y="175" text-anchor="end" font-size="10.5" font-weight="700" class="s-crimson">Workflow-Evo OOD (-4.5% 负迁移)</text>
+                <text x="258" y="198" text-anchor="middle" font-size="10.5" class="s-muted">累计轨迹预算 B (0 → 160)</text>
+              </g>
+
+              <!-- Right: Feedback Degradation -->
+              <g data-graph-role="container">
+                <rect x="494" y="14" width="450" height="200" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="510" y="36" font-size="12.5" font-weight="700" class="s-ink">B. 弱反馈条件下的净增速保持率（相对完整反馈）</text>
+                <line x1="538" y1="176" x2="920" y2="176" class="s-axis" stroke-width="1.2"/>
+
+                <!-- Group 1: Full Feedback (100%) -->
+                <rect x="568" y="76" width="28" height="100" rx="3" fill="#0d583e"/>
+                <rect x="600" y="76" width="28" height="100" rx="3" fill="#b4342a" opacity="0.82"/>
+                <text x="598" y="194" text-anchor="middle" font-size="10.5" font-weight="600" class="s-ink">100% 完整反馈</text>
+
+                <!-- Group 2: 30% Sparse Feedback -->
+                <rect x="698" y="108" width="28" height="68" rx="3" fill="#0d583e"/>
+                <text x="712" y="102" text-anchor="middle" font-size="10" font-weight="700" class="s-accent">68%</text>
+                <rect x="730" y="142" width="28" height="34" rx="3" fill="#b4342a" opacity="0.82"/>
+                <text x="744" y="136" text-anchor="middle" font-size="10" font-weight="700" class="s-crimson">34%</text>
+                <text x="728" y="194" text-anchor="middle" font-size="10.5" font-weight="600" class="s-ink">30% 稀疏反馈</text>
+
+                <!-- Group 3: 20% Noisy Feedback -->
+                <rect x="828" y="122" width="28" height="54" rx="3" fill="#0d583e"/>
+                <text x="842" y="116" text-anchor="middle" font-size="10" font-weight="700" class="s-accent">54%</text>
+                <rect x="860" y="164" width="28" height="12" rx="3" fill="#b4342a" opacity="0.82"/>
+                <text x="874" y="158" text-anchor="middle" font-size="10" font-weight="700" class="s-crimson">12%</text>
+                <text x="858" y="194" text-anchor="middle" font-size="10.5" font-weight="600" class="s-ink">20% 噪声反馈</text>
+              </g>
+            </svg>
+            <div class="fig-cap"><strong>Figure 5（RQ2 预绘主图）：</strong>过度针对训练任务搜索控制流的方法在留出域出现明显倒退，且在噪声反馈下迅速失效</div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>被测方法</th>
+                  <th class="num-col">同域净增益 <code>ΔC_in</code></th>
+                  <th class="num-col">留出域净增益 <code>ΔC_ood</code></th>
+                  <th class="num-col">留出对改错 <code>R_ood</code> ↓</th>
+                  <th class="num-col">★ 北极星 ②：OOD 保留率</th>
+                  <th class="num-col">30% 稀疏反馈保持率</th>
+                  <th class="num-col">20% 噪声反馈保持率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Reflexion-Memory</code></td>
+                  <td class="num-col">+4.8%</td>
+                  <td class="num-col">+0.6%</td>
+                  <td class="num-col">3.2%</td>
+                  <td class="num-col">12.5%</td>
+                  <td class="num-col">45.0%</td>
+                  <td class="num-col">22.0%</td>
+                </tr>
+                <tr>
+                  <td><code>Workflow-Evo</code></td>
+                  <td class="num-col">+9.1%</td>
+                  <td class="num-col"><span class="val-neg">-4.5%</span></td>
+                  <td class="num-col"><span class="val-neg">9.8%</span></td>
+                  <td class="num-col"><span class="val-neg">-49.5% (负迁移)</span></td>
+                  <td class="num-col">34.0%</td>
+                  <td class="num-col"><span class="val-neg">12.0% (崩塌)</span></td>
+                </tr>
+                <tr>
+                  <td><code>Skill-Evo</code></td>
+                  <td class="num-col">+10.2%</td>
+                  <td class="num-col"><span class="val-pos">+3.8%</span></td>
+                  <td class="num-col"><span class="val-pos">1.9%</span></td>
+                  <td class="num-col"><span class="val-pos">37.3%</span></td>
+                  <td class="num-col"><span class="val-pos">68.0%</span></td>
+                  <td class="num-col"><span class="val-pos">54.0%</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5.3 RQ3 -->
+        <div class="subsec subsec-red">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">5.3</span>RQ3（代际审计 ⭐ 全篇核心王牌）：基模升级后的前沿覆盖与进化半衰期</div>
+            <span class="status st-mock">预绘图表 · 待实测替换</span>
+          </div>
+
+          <!-- FIGURE 6: RQ3 Frontier Overtake & Artifact Survival -->
+          <div class="fig-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 248" width="960" height="248" role="img" aria-label="Figure 6 RQ3 前沿基模零样本覆盖线与跨代产物迁移保留率">
+              <rect data-graph-role="background" x="0" y="0" width="960" height="248" rx="8" class="s-bg"/>
+
+              <!-- Left: Frontier Overtake Horizon -->
+              <g data-graph-role="container">
+                <rect x="16" y="14" width="464" height="220" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="32" y="36" font-size="12.5" font-weight="700" class="s-ink">A. 旧模型进化曲线 vs. 新代基模 M_new 零样本覆盖线</text>
+                <line x1="60" y1="196" x2="456" y2="196" class="s-axis" stroke-width="1.1"/>
+                <line x1="60" y1="54" x2="60" y2="196" class="s-axis" stroke-width="1.1"/>
+
+                <!-- M_new Zero-Shot Line (74.0% at y=92) -->
+                <line x1="60" y1="92" x2="456" y2="92" class="s-line-amber" stroke-width="2" stroke-dasharray="6 3"/>
+                <text x="68" y="84" font-size="11" font-weight="700" class="s-amber">M_new 零样本前沿线 (74.0% · 零进化预算即覆盖 M_old 全部努力)</text>
+
+                <!-- M_old RSI Curves below 74% -->
+                <polyline points="60,182 140,156 220,136 300,124 380,118 450,115" fill="none" class="s-line-accent" stroke-width="2.2"/>
+                <text x="448" y="109" text-anchor="end" font-size="10.5" font-weight="650" class="s-accent">M_old + Skill-Evo (70.2%)</text>
+
+                <polyline points="60,182 140,132 220,122 300,125 380,121 450,122" fill="none" class="s-line-crimson" stroke-width="1.9" stroke-dasharray="4 3"/>
+                <text x="448" y="138" text-anchor="end" font-size="10.5" class="s-crimson">M_old + Workflow-Evo (69.1%)</text>
+
+                <text x="258" y="218" text-anchor="middle" font-size="10.5" class="s-muted">M_old 累计进化预算 B (0 → 160)</text>
+              </g>
+
+              <!-- Right: Transfer to M_new -->
+              <g data-graph-role="container">
+                <rect x="496" y="14" width="448" height="220" rx="7" class="s-box" stroke-width="1.2"/>
+              </g>
+              <g data-graph-role="decoration">
+                <text x="512" y="36" font-size="12.5" font-weight="700" class="s-ink">B. 升级至 M_new 后：旧产物迁移 (+A_old) vs. 机制重跑 (+A_new)</text>
+                <!-- Zero line = M_new Zero-Shot (74.0% at y=138) -->
+                <line x1="538" y1="138" x2="924" y2="138" class="s-line-amber" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <text x="532" y="142" text-anchor="end" font-size="10" font-weight="700" class="s-amber">74%</text>
+
+                <!-- Group 1: Skill-Evo -->
+                <rect x="572" y="96" width="38" height="42" rx="3" fill="#0d583e"/>
+                <text x="591" y="89" text-anchor="middle" font-size="10" font-weight="700" class="s-accent">+3.6%</text>
+                <rect x="616" y="72" width="38" height="66" rx="3" fill="#1c5c46" opacity="0.65"/>
+                <text x="635" y="65" text-anchor="middle" font-size="10" font-weight="700" class="s-accent">+5.8%</text>
+                <text x="613" y="198" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">Skill-Evo</text>
+                <text x="613" y="214" text-anchor="middle" font-size="9.5" class="s-sub">(左: +A_old · 右: +A_new)</text>
+
+                <!-- Group 2: Workflow-Evo -->
+                <rect x="716" y="138" width="38" height="32" rx="3" fill="#b4342a"/>
+                <text x="735" y="184" text-anchor="middle" font-size="10" font-weight="700" class="s-crimson">-2.4%</text>
+                <rect x="760" y="106" width="38" height="32" rx="3" fill="#1c5c46" opacity="0.65"/>
+                <text x="779" y="99" text-anchor="middle" font-size="10" class="s-sub">+2.7%</text>
+                <text x="757" y="198" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">Workflow-Evo</text>
+                <text x="757" y="214" text-anchor="middle" font-size="9.5" class="s-crimson">(旧拐杖限制新基模发挥)</text>
+
+                <!-- Group 3: Reflexion -->
+                <rect x="850" y="132" width="32" height="6" rx="2" fill="#8fa096"/>
+                <text x="866" y="125" text-anchor="middle" font-size="10" class="s-muted">+0.4%</text>
+                <rect x="888" y="118" width="32" height="20" rx="2" fill="#1c5c46" opacity="0.65"/>
+                <text x="904" y="111" text-anchor="middle" font-size="10" class="s-sub">+1.8%</text>
+                <text x="885" y="198" text-anchor="middle" font-size="11" font-weight="700" class="s-ink">Reflexion</text>
+                <text x="885" y="214" text-anchor="middle" font-size="9.5" class="s-muted">(旧反思基本失效)</text>
+              </g>
+            </svg>
+            <div class="fig-cap"><strong>Figure 6（RQ3 预绘主图）：</strong>区分“弥补旧模型缺陷的临时拐杖（升级即变负）”与“沉淀环境规律的持久知识（跨代继续增值）”</div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>被测方法</th>
+                  <th class="num-col"><code>M_old</code> 进化增益</th>
+                  <th class="num-col"><code>M_new</code> 零样本</th>
+                  <th class="num-col"><code>M_new + A_old</code> (直接嫁接)</th>
+                  <th class="num-col">★ 产物跨代保留率 <code>Ret_art</code></th>
+                  <th class="num-col"><code>M_new + A_new</code> (新模重跑)</th>
+                  <th class="num-col">★ 机制延续比 <code>Ret_mech</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Reflexion-Memory</code></td>
+                  <td class="num-col">+4.8%</td>
+                  <td class="num-col">74.0%</td>
+                  <td class="num-col">74.4% (+0.4%)</td>
+                  <td class="num-col"><span class="val-warn">8.3% (近乎归零)</span></td>
+                  <td class="num-col">75.8% (+1.8%)</td>
+                  <td class="num-col">37.5%</td>
+                </tr>
+                <tr>
+                  <td><code>Workflow-Evo</code></td>
+                  <td class="num-col">+9.1%</td>
+                  <td class="num-col">74.0%</td>
+                  <td class="num-col"><span class="val-neg">71.6% (-2.4%)</span></td>
+                  <td class="num-col"><span class="val-neg">-26.4% (负向拖拽)</span></td>
+                  <td class="num-col">76.7% (+2.7%)</td>
+                  <td class="num-col">29.7%</td>
+                </tr>
+                <tr>
+                  <td><code>Skill-Evo</code></td>
+                  <td class="num-col">+10.2%</td>
+                  <td class="num-col">74.0%</td>
+                  <td class="num-col"><span class="val-pos">77.6% (+3.6%)</span></td>
+                  <td class="num-col"><span class="val-pos">35.3% (正向继承)</span></td>
+                  <td class="num-col"><span class="val-pos">79.8% (+5.8%)</span></td>
+                  <td class="num-col"><span class="val-pos">56.9%</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5.4 Main Scorecard -->
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">5.4</span>主流自进化范式全景评级总表（Main RSI Scorecard · 论文标志性总表）</div>
+            <span class="status st-mock">预绘总表模板</span>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>RSI 范式流派</th>
+                  <th>传统终局印象</th>
+                  <th>★ 北极星 ①：动力学与稳态</th>
+                  <th>★ 北极星 ②：跨域与弱反馈</th>
+                  <th>★ 北极星 ③：跨代基模存活</th>
+                  <th>核心机制病灶诊断</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>反思记忆类</strong><br>(Reflexion 等)</td>
+                  <td>中等提分</td>
+                  <td><span class="val-warn">早熟停滞 (a ≪ 0)</span> · 中震荡</td>
+                  <td>弱正迁移 · 抗噪弱</td>
+                  <td><span class="val-warn">旧错题记忆随新模升级失效</span></td>
+                  <td>仅修补单题表面失误，缺乏抽象泛化</td>
+                </tr>
+                <tr>
+                  <td><strong>工作流改写类</strong><br>(AFlow / ADAS 等)</td>
+                  <td><strong>终局高分（易高估）</strong></td>
+                  <td><span class="val-neg">剧烈震荡 (ρ 高)</span> · 严重偏科</td>
+                  <td><span class="val-neg">OOD 负迁移</span> · 极度依赖验证器</td>
+                  <td><span class="val-neg">硬编码拐杖限制新基模推理</span></td>
+                  <td>过度拟合验证集结构与旧模局部短板</td>
+                </tr>
+                <tr>
+                  <td><strong>结构化 Skill 提炼类</strong><br>(Skill-Evo 等)</td>
+                  <td>终局高分</td>
+                  <td><span class="val-pos">低震荡稳步爬升</span> · 仍未达 a&gt;0</td>
+                  <td><span class="val-pos">正迁移最稳</span> · 抗稀疏较强</td>
+                  <td><span class="val-pos">环境知识跨代保留，拐杖仍需剪枝</span></td>
+                  <td>受限于被动轨迹覆盖，后期缺乏主动探索</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 6 ==================== -->
+    <section class="chapter" id="ch6">
+      <div class="chapter-head">
+        <span class="chapter-num">Chapter 06 · Diagnostic-Guided Fix &amp; Future Directions (Prescribe)</span>
+        <span class="status st-draft">轻量闭环实验待 RQ1/RQ3 跑完后精确切入</span>
+      </div>
+      <h2>第 6 章：诊断驱动的轻量改进验证与下一代 RSI 指南</h2>
+      <div class="chapter-goal">
+        <strong>本章写作任务：</strong>用一个<strong>仅改动十几行门控逻辑的小而美消融实验</strong>证明：只要顺着我们北极星指标暴露的病灶（高震荡 <code>R_k</code> 与跨代拐杖负拖拽）施加轻量约束，就能立竿见影改善自进化质量，使论文立意从“评测挑刺”升华到“指导方法设计”。
+      </div>
+
+      <div class="subsec-list">
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">6.1</span>轻量干预验证表（Diagnostic-Guided Intervention · 预绘对照表）</div>
+            <span class="status st-mock">预绘消融模板 · 待实测替换</span>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>干预配置（在被测 RSI 方法上叠加轻量诊断约束）</th>
+                  <th>针对的北极星病灶</th>
+                  <th class="num-col">同域净增益</th>
+                  <th class="num-col">震荡比 <code>ρ</code> ↓</th>
+                  <th class="num-col">留出域 <code>ΔC_ood</code> ↑</th>
+                  <th class="num-col">新基模迁移 <code>M_new + A_old</code> ↑</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Vanilla Workflow / Skill RSI</code>（原方法）</td>
+                  <td>无约束基线</td>
+                  <td class="num-col">+9.1%</td>
+                  <td class="num-col"><span class="val-neg">0.38</span></td>
+                  <td class="num-col"><span class="val-neg">-4.5%</span></td>
+                  <td class="num-col"><span class="val-neg">71.6% (-2.4%)</span></td>
+                </tr>
+                <tr>
+                  <td><code>+ Paired Regression Gate</code>（锚点对改错否决门控）</td>
+                  <td>抑制 L1 高 <code>R_k</code> 震荡与偏科</td>
+                  <td class="num-col">+9.8%</td>
+                  <td class="num-col"><span class="val-pos">0.12</span></td>
+                  <td class="num-col">+1.2%</td>
+                  <td class="num-col">73.8% (-0.2%)</td>
+                </tr>
+                <tr>
+                  <td><code>+ Model-Crutch Pruning</code>（升级时剔除旧模补偿型规则）</td>
+                  <td>消除 L3-B 跨代负向拖拽</td>
+                  <td class="num-col"><strong>+10.4%</strong></td>
+                  <td class="num-col"><span class="val-pos">0.11</span></td>
+                  <td class="num-col"><span class="val-pos">+2.6%</span></td>
+                  <td class="num-col"><span class="val-pos">76.9% (+2.9%)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subsec">
+          <div class="subsec-head">
+            <div class="subsec-title"><span class="num">6.2</span>面向下一代 RSI 的三条核心演进原则与局限性讨论</div>
+            <span class="status st-settled">已对齐共识</span>
+          </div>
+          <ul>
+            <li><strong>原则一（破早熟饱和 <code>a &lt; 0</code>）：</strong>被动复盘自然失败历史必然受限于当前策略盲区，未来 RSI 需引入低成本主动分叉探索或世界模型仿真以持续注入新信息增量。</li>
+            <li><strong>原则二（控震荡遗忘 <code>ρ</code>）：</strong>每次规则/工作流写入必须配备基于冻结逐题结果的配对回归检验；有原生能力分类时再做分组检查，用单调稳态替代盲目刷总分。</li>
+            <li><strong>原则三（沉淀模型无关资产）：</strong>明确解耦“补偿当前基模推理短板的临时补丁”与“描述外部环境/领域不变量的持久知识”，后者才是跨代存活的核心资产。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PENDING DECISION CENTER ==================== -->
+    <section class="pending-section" id="pending">
+      <div class="pending-header">
+        <h2>🔴 Pending 决策中心：需重点解决与调整的 5 个问题 + 何舒平推进步骤</h2>
+        <span class="status st-todo">团队拍板与执行抓手</span>
+      </div>
+      <div class="pending-body">
+        <p style="margin: 0; font-size: 14px; color: var(--sub);">
+          大方向与论文 6 章结构已经彻底锁定。以下 <strong>5 个具体卡点（Pending Decisions）</strong> 需要在 Pilot 启动与跑数过程中逐项敲定——每项均列明了<strong>“待决内容、为什么关键、具体建议方案”</strong>，便于你把控方向、何舒平快速落地：
+        </p>
+
+        <div class="table-wrap" style="margin-top: 2px;">
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th style="width: 19%;">Pending 事项</th>
+                <th style="width: 25%;">具体需要解决 / 调整什么？</th>
+                <th style="width: 26%;">为什么要重点解决？（潜在风险）</th>
+                <th>推荐决策建议（供你与何舒平拍板）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pending 01</strong><br>主基准与原生能力划分复用<br><span class="status st-todo">最高优先级</span></td>
+                <td>选定普通 Agent 基准（<code>K=1</code>）跑通总体动力学，再选已有任务侧能力划分的基准（<code>K&gt;1</code>）补充细粒度分析；核查原生标签、评分与接口能否直接复用。</td>
+                <td>分类不贴近实际执行、任务失去区分度、关键标签未开放或单题成本过高，都会影响可用性；逐条轨迹归因又会放大多检查点评测成本。不能让自建能力分类拖慢一阶、二阶主线。</td>
+                <td><strong>建议：</strong>优先选择任务内容仍适用、评分可复现、运行成本可控的公开 Agent 基准；细粒度基准直接继承原生任务、分类与评分，不要求与普通基准共享维度。<strong>不自建任务集、不新增逐题能力标签、不定死 <code>K=5</code></strong>；按真实题量与方差冻结代表子集。</td>
+              </tr>
+              <tr>
+                <td><strong>Pending 02</strong><br>一阶 <code>v</code> 与二阶 <code>a</code> 的最终数学估计口径<br><span class="status st-draft">等 Pilot 曲线拍板</span></td>
+                <td>确定正文 3.2 节用哪一种极简且抗噪的计算公式来报告速度 <code>v</code> 和加减速 <code>a</code>，不陷入繁琐平滑器堆砌。</td>
+                <td>7 个离散采样点直接算二阶差分会被抽样噪声打穿；但若在正文放 GAM/LOESS/GPR 三四套模型又显得喧宾夺主。</td>
+                <td><strong>建议：</strong>先按几何预算点跑出 Pilot 原始折线，看真实波动有多大；正文<strong>只选 1 种最干净的参数化对数/饱和曲线斜率与曲率指标（附题级配对 Bootstrap 置信区间）</strong>，非参数平滑仅放附录做稳健性核验。</td>
+              </tr>
+              <tr>
+                <td><strong>Pending 03</strong><br>被测 RSI 方法仓库与训练类取舍<br><span class="status st-draft">控制工程工作量</span></td>
+                <td>敲定第 4.2 节具体跑哪 3–4 个开源代码库，以及是否纳入参数微调类（如 STaR / RS-SFT）。</td>
+                <td>部分开源 RSI 框架环境耦合重、复现慢；若一开始同时铺开 5 个方法会拖慢 Pilot 验证节奏。</td>
+                <td><strong>建议：分两步走</strong>——Pilot 周只跑 <strong>2 个机制反差最大的非训练方法</strong>（1 个结构化 Skill 提炼 + 1 个 Workflow/Prompt 改写）+ <code>Best-of-N</code> 基线；跑通出图后，再补齐 <code>Reflexion</code> 与 1 个轻量开源 SFT 方法。</td>
+              </tr>
+              <tr>
+                <td><strong>Pending 04</strong><br>跨代基模对 <code>M_old → M_new</code> 的挑选标准<br><span class="status st-todo">决定 RQ3 成败</span></td>
+                <td>选定具体的两组同家族新旧模型版本。</td>
+                <td>若两代零样本分差 <code>&lt;3%</code>，看不出“前沿覆盖”；若跨不同厂商家族（如 Llama 换 GPT），审稿人会质疑是预训练风格差异而非代际演进。</td>
+                <td><strong>建议：严格限定同家族演进对</strong>，且零样本差距落在 <strong><code>8% ~ 15%</code> 黄金区间</strong>（1 组开源同系代际如 <code>Qwen2.5 → Qwen3</code>，1 组闭源同系新旧旗舰/轻量到旗舰对照）。</td>
+              </tr>
+              <tr>
+                <td><strong>Pending 05</strong><br>第 6 章轻量改进实验的精确切口<br><span class="status st-draft">依审计结果定</span></td>
+                <td>确定 6.1 节加哪一个最小诊断约束来做闭环验证。</td>
+                <td>完全不做改进易被批“只挑刺不建设”；做得太复杂又会被审稿人当成新算法论文去苛求 SOTA。</td>
+                <td><strong>建议：</strong>保持“15 行代码以内”的克制定位——等 RQ1 和 RQ3 跑完，若 <code>R_k</code> 震荡最突出就做<strong>配对回归否决门控</strong>；若跨代负拖拽最惊艳就做<strong>新基模零样本冗余规则剪枝</strong>（或两者组合两行消融）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-3">
+          <div class="card" style="border-color: var(--crimson-line);">
+            <h3 style="color: var(--crimson);">Step 1 · 何舒平本周起步（Day 1–2）</h3>
+            <p>
+              推进 <strong>Pending 01 &amp; 04</strong>：选定 1 个最快能跑通的主基准，先按 <code>K=1</code> 冻结评测子集并记录原生逐题评分；同步核查已有能力划分基准的任务、标签与接口，直接复用其分组，不新增打标。写好第 2.2 节统一明细落盘脚本。
+            </p>
+          </div>
+          <div class="card" style="border-color: var(--amber-line);">
+            <h3 style="color: var(--amber);">Step 2 · 最小 Pilot 跑数（Day 3–5）</h3>
+            <p>
+              按 <code>B ∈ {0, 5, 10, 20, 40, 80}</code> 跑通 <strong>2 个 RSI 方法 + 1 个基线 × 1 对模型</strong>，并在 <code>M_new</code> 上测一次 <code>+A_old(80)</code> 跨代迁移。按第 1.2 节四类假设记录现象；原生能力分组基准就绪后独立运行相同协议，复用结果比较不同能力收益。
+            </p>
+          </div>
+          <div class="card" style="border-color: var(--accent);">
+            <h3 style="color: var(--accent-strong);">Step 3 · 替换蓝图与锁定公式（Day 6–7）</h3>
+            <p>
+              用真实数据替换本蓝图中的 <strong>Figure 1、Figure 4、Figure 6</strong> 占位曲线，根据实测噪声拍板 <strong>Pending 02</strong>，随后全面铺开正式大实验。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Rethinking RSI · 论文发展脉络与逐章写作蓝图（v1 · 预绘图表与 Pending 决策版）</span>
+      <span>Target: ICML · Expose → Formulate (L0–L3) → Audit (RQ1–RQ3) → Prescribe</span>
+    </footer>
+  </main>
+
+  <script>
+    const toggleBtn = document.getElementById('theme-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const html = document.documentElement;
+        const isDark = html.getAttribute('data-theme') === 'dark' || html.classList.contains('dark');
+        const next = isDark ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        html.classList.toggle('dark', next === 'dark');
+      });
+    }
+  </script>
+</body>
+</html>
