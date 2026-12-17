@@ -121,7 +121,7 @@ def pill(value):
 
 def page(title, current, content, description=''):
     nav = [('index.html', '研究首页'), ('blueprint.html', '研究蓝图'), ('qa.html', 'Q&A'),
-           ('pending.html', '待验证'), ('changelog.html', '更新记录'), ('guide.html', '维护说明')]
+           ('pending.html', '待验证'), ('guide.html', '维护说明')]
     links = ''.join(f'<a href="{href}"' + (' aria-current="page"' if href == current else '') + f'>{label}</a>' for href, label in nav)
     repo_link = f'<a href="{e(GITHUB)}">GitHub 仓库</a>' if GITHUB else '<span>本地预览 · GitHub 连接待配置</span>'
     return f'''<!doctype html>
@@ -147,8 +147,7 @@ def build():
         shutil.copyfile(ROOT / asset, OUT / 'assets' / asset)
     qa = load_questions()
     pending = json.loads((ROOT / 'pending.json').read_text(encoding='utf-8'))
-    logs = json.loads((ROOT / 'changelog.json').read_text(encoding='utf-8'))
-    updated = max([q['date'] for q in qa] + [x['date'] for x in logs] + [CONFIG['updated']])
+    updated = max([q['date'] for q in qa] + [CONFIG['updated']])
 
     home = hero('Evolution dynamics / Generalization / Model generations', '从终局分数，走向可解释的进化过程。',
         '围绕 L0–L3 评估框架，集中保存研究蓝图、组会问题与证据进展。让每次讨论都能回到具体章节，让写作时的论点有记录可查。',
@@ -191,12 +190,7 @@ def build():
     pending_body += '</div>'
     write('pending.html', page('待验证问题', 'pending.html', pending_body))
 
-    history = hero('Decisions / Revisions / Traceability', '研究如何走到今天。', '记录影响方案的变化，保留问题与证据之间的对应关系。代码与内容的完整修改历史在 GitHub 仓库中。')
-    history += '<div class="timeline">'
-    for log in logs:
-        history += f'<article><div class="eyebrow">{e(log["date"])}</div><h2>{e(log["title"])}</h2><ul>' + ''.join(f'<li>{e(item)}</li>' for item in log['items']) + '</ul></article>'
-    history += '</div>'
-    write('changelog.html', page('更新记录', 'changelog.html', history))
+    (OUT / 'changelog.html').unlink(missing_ok=True)
 
     source = (ROOT / 'blueprint.html').read_text(encoding='utf-8-sig')
     bar = f'<div style="padding:10px 22px;background:#e6efe9;color:#205d46;font:13px/1.7 sans-serif;display:flex;gap:20px;flex-wrap:wrap"><a href="index.html" style="color:inherit">← 研究首页</a><a href="qa.html" style="color:inherit">组会 Q&A</a><a href="pending.html" style="color:inherit">待验证问题</a><a href="{e(DISCUSS)}" style="color:inherit">提问与讨论</a></div>'
@@ -238,7 +232,7 @@ def build_guide():
 <h2>4. 更新蓝图、待验证问题与历史</h2>
 <ul><li><code>blueprint.html</code>：研究蓝图原文。可以把更新后的 HTML 替换进仓库；构建时只在顶部增加返回与讨论入口。</li>
 <li><code>pending.json</code>：待推进问题列表。保留现有字段格式。</li>
-<li><code>changelog.json</code>：重要方案变化的简要记录；GitHub 提交历史保留完整版本。</li></ul>
+</ul>
 <h2>5. 本地预览与发布</h2>
 <p>在此文件夹运行 <code>python build.py</code>，再运行 <code>python -m http.server 8765 --directory _site</code>，访问 <code>http://localhost:8765</code>。构建无第三方依赖。</p>
 <p>首次发布时，在仓库 Settings → Pages 中把 Source 设为 GitHub Actions。自动部署读取实际仓库地址，生成讨论与编辑链接。网站默认公开；只有经访问控制的平台才能限制为组内阅读。</p>
