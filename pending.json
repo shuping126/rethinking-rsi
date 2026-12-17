@@ -1,0 +1,6 @@
+[
+  {"id":"P-001","title":"确定总体与细粒度基准","level":"L0","status":"待讨论","question":"哪些普通 Agent Benchmark 能先按 K=1 跑通？哪些已有原生能力分类的基准可以直接复用？","evidence":"核查任务时效、标签开放范围、评分接口、运行成本与重复测量的方差。","link":"blueprint.html#ch4"},
+  {"id":"P-002","title":"验证能力拆分的额外解释价值","level":"L0 / L3","status":"待验证","question":"总体得分之外，分能力曲线能否帮助解释换任务、换基模后的收益变化？","evidence":"需要同一批逐题结果的总体/分组对照，以及跨条件结果；避免把相关性当作因果。","link":"qa.html#QA-001"},
+  {"id":"P-003","title":"锁定一阶与二阶估计口径","level":"L1 / L2","status":"待验证","question":"在非等距预算与带噪观测下，哪种速度/曲率估计能稳定刻画真实趋势？","evidence":"先跑 Pilot 原始曲线，再报告估计的不确定性与稳健性；公式细节沿用蓝图 Pending 02。","link":"blueprint.html#pending"},
+  {"id":"P-004","title":"检验 Pilot 四类反例","level":"L0–L3","status":"待验证","question":"能力收益不均、效率反转、泛化反转、代际折旧是否真实出现？","evidence":"共享预设检查点与逐题结果，不调参制造相同终局或反转；未出现的现象如实报告。","link":"blueprint.html#ch1"}
+]

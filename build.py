@@ -16,7 +16,7 @@ if REPO and not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', REPO):
     raise ValueError('repository must be owner/repository')
 GITHUB = f'https://github.com/{REPO}' if REPO else ''
 DISCUSS = f'{GITHUB}/discussions' if REPO else 'guide.html#discussions'
-NEW_QA = f'{GITHUB}/new/main/content/qa' if REPO else 'guide.html#new-qa'
+NEW_QA = f'{GITHUB}/new/main' if REPO else 'guide.html#new-qa'
 STATUS = ['方案说明', '待讨论', '待验证', '已有证据']
 
 
@@ -87,7 +87,7 @@ def markdown(body):
 
 def load_questions():
     questions, seen = [], set()
-    for path in sorted((ROOT / 'content' / 'qa').glob('QA-*.md')):
+    for path in sorted(ROOT.glob('QA-[0-9]*.md')):
         text = path.read_text(encoding='utf-8-sig').replace('\r\n', '\n')
         if not text.startswith('---\n') or '\n---\n' not in text[4:]:
             raise ValueError(f'{path.name}: front matter is required')
@@ -142,10 +142,12 @@ def action(href, label, primary=False):
 
 def build():
     OUT.mkdir(exist_ok=True)
-    shutil.copytree(ROOT / 'assets', OUT / 'assets', dirs_exist_ok=True)
+    (OUT / 'assets').mkdir(exist_ok=True)
+    for asset in ('site.css', 'site.js'):
+        shutil.copyfile(ROOT / asset, OUT / 'assets' / asset)
     qa = load_questions()
-    pending = json.loads((ROOT / 'content' / 'pending.json').read_text(encoding='utf-8'))
-    logs = json.loads((ROOT / 'content' / 'changelog.json').read_text(encoding='utf-8'))
+    pending = json.loads((ROOT / 'pending.json').read_text(encoding='utf-8'))
+    logs = json.loads((ROOT / 'changelog.json').read_text(encoding='utf-8'))
     updated = max([q['date'] for q in qa] + [x['date'] for x in logs] + [CONFIG['updated']])
 
     home = hero('Evolution dynamics / Generalization / Model generations', '从终局分数，走向可解释的进化过程。',
@@ -173,7 +175,7 @@ def build():
     qa_body += '<div class="section-head"><p id="qa-count" class="count" role="status" aria-live="polite"></p><div><button class="text-button" id="expand-all">展开全部</button> · <button class="text-button" id="collapse-all">收起全部</button></div></div><div id="qa-empty" class="empty" hidden>没有匹配的问答，请调整搜索或筛选条件。</div>'
     for q in qa:
         thread = q.get('discussion') or DISCUSS
-        edit = f'{GITHUB}/edit/main/content/qa/{quote(q["filename"])}' if REPO else 'guide.html#new-qa'
+        edit = f'{GITHUB}/edit/main/{quote(q["filename"])}' if REPO else 'guide.html#new-qa'
         qa_body += f'''<details class="qa" id="{e(q['id'])}" data-qa data-level="{e(q['level'])}" data-status="{e(q['status'])}" open>
 <summary><div class="row"><div><div class="meta"><span>{e(q['id'])}</span>{pill(q['status'])}<span>{e(q['level'].replace(',', ' / '))}</span></div><h2>{e(q['title'])}</h2></div><span class="toggle" aria-hidden="true">+</span></div></summary>
 <div class="answer"><p class="meta">记录日期：{e(q['date'])} · 来源：{e(q['source'])}</p>{q['html']}
@@ -219,8 +221,8 @@ def build_guide():
 <p>在仓库 Settings → General → Features 中启用 Discussions，保留 Q&amp;A 分类。每个问题开一条讨论，回复中补充不同观点、实验结果与参考材料，再把原讨论链接填写到对应问答的 discussion 字段。</p>
 <p><a href="{e(DISCUSS)}">进入讨论区</a>。如果尚未发布或未启用 Discussions，请先完成 GitHub 连接与设置。提问和回复使用 GitHub 账号；阅读已发布网页无需 GitHub 账号。</p>
 <h2 id="new-qa">2. 新增一条正式 Q&amp;A</h2>
-<ol><li>进入仓库 <code>content/qa</code> 文件夹，打开 <code>_template.md</code> 并复制内容。</li>
-<li>点击 Add file → Create new file，新建例如 <code>content/qa/QA-004.md</code>；编号与已有条目不同，并与文件内 id 一致。</li>
+<ol><li>进入仓库 首页文件列表，打开 <code>qa-template.md</code> 并复制内容。</li>
+<li>点击 Add file → Create new file，新建例如 <code>QA-004.md</code>；编号与已有条目不同，并与文件内 id 一致。</li>
 <li>填写 title、status、level、date、source；在正文写问题、当前回答、证据与下一步。discussion 可填写原讨论的完整 https 链接。</li>
 <li>点击 Commit changes 保存。如果通过 Pull Request 提交，合并到 main 后才发布。Actions 中的 Publish research notebook 完成后，网站会自动出现新问答。</li></ol>
 <p>只有有仓库写入权限的成员可以直接修改；其他参与者可先在 Discussions 提问或通过 Pull Request 提交建议。</p>
@@ -235,8 +237,8 @@ def build_guide():
 <p>在每条问答底部点击“编辑本条记录”，更新 Markdown 后提交即可。临时批注和来回讨论放 Discussions，整理后的回答放 Q&amp;A。网页没有把本机浏览器缓存当作共享批注；共享内容以仓库和 Discussions 为准。</p>
 <h2>4. 更新蓝图、待验证问题与历史</h2>
 <ul><li><code>blueprint.html</code>：研究蓝图原文。可以把更新后的 HTML 替换进仓库；构建时只在顶部增加返回与讨论入口。</li>
-<li><code>content/pending.json</code>：待推进问题列表。保留现有字段格式。</li>
-<li><code>content/changelog.json</code>：重要方案变化的简要记录；GitHub 提交历史保留完整版本。</li></ul>
+<li><code>pending.json</code>：待推进问题列表。保留现有字段格式。</li>
+<li><code>changelog.json</code>：重要方案变化的简要记录；GitHub 提交历史保留完整版本。</li></ul>
 <h2>5. 本地预览与发布</h2>
 <p>在此文件夹运行 <code>python build.py</code>，再运行 <code>python -m http.server 8765 --directory _site</code>，访问 <code>http://localhost:8765</code>。构建无第三方依赖。</p>
 <p>首次发布时，在仓库 Settings → Pages 中把 Source 设为 GitHub Actions。自动部署读取实际仓库地址，生成讨论与编辑链接。网站默认公开；只有经访问控制的平台才能限制为组内阅读。</p>

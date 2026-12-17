@@ -16,11 +16,11 @@
 
 ## 修改内容
 
-- 新增问答：复制 `content/qa/_template.md`，另存为新的 `QA-004.md` 等文件。文件名与 `id` 相同。
-- 编辑已有问答：修改 `content/qa/QA-xxx.md`。
+- 新增问答：复制 `qa-template.md`，另存为新的 `QA-004.md` 等文件。文件名与 `id` 相同。
+- 编辑已有问答：修改 `QA-xxx.md`。
 - 蓝图：修改或替换 `blueprint.html`，网页其他栏目独立维护。
-- 待验证问题：`content/pending.json`。
-- 更新记录：`content/changelog.json`。
+- 待验证问题：`pending.json`。
+- 更新记录：`changelog.json`。
 - 来回讨论：GitHub Discussions；整理结论后把讨论链接填到问答 `discussion` 字段。
 
 状态可选：`方案说明`、`待讨论`、`待验证`、`已有证据`。不要用状态代替证据，也不要把当前方案自动视为导师批准。
@@ -43,11 +43,11 @@ python -m http.server 8765 --directory _site
 
 ```text
 blueprint.html                   原蓝图
-content/qa/QA-001.md              每条问答独立维护
-content/qa/_template.md           新问答模板
-content/pending.json              待验证问题
-content/changelog.json            更新记录
-assets/                          页面样式与交互
+QA-001.md              每条问答独立维护
+qa-template.md           新问答模板
+pending.json              待验证问题
+changelog.json            更新记录
+site.css / site.js               页面样式与交互
 build.py                         标准库静态构建脚本
 .github/workflows/pages.yml       自动发布
 _site/                           本地构建结果，不提交
