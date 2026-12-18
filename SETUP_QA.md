@@ -1,11 +1,11 @@
 # 网页共享问答的部署
 
-现有 GitHub Pages 地址不变。Cloudflare Worker 负责 GitHub 登录、权限检查与文件写入；问答仍保存在 `shuping126/rethinking-rsi`，Pages 工作流负责重新发布。
+现有 GitHub Pages 地址不变。任何访客无需登录即可提出问题。Cloudflare Worker 和 SQLite Durable Object 保存在线问题与正式回答；GitHub App 登录只用于验证维护者。八条原有 Markdown 问答仅在首次初始化时导入，之后在线修改不自动回写 Markdown。
 
 ## 1. Cloudflare
 
 使用 Workers Free 方案，不购买域名或开启收费套餐。
-创建名为 `rethinking-rsi-qa` 的 Worker。入口文件是 `qa-api.mjs`，配置见 `wrangler.jsonc`。
+使用已创建的 `rethinking-rsi` Worker。入口文件是 `qa-api.mjs`，存储类为 `public-store.mjs` 中的 `QuestionStore`，绑定及 SQLite migration 见 `wrangler.jsonc`。
 可直接把单文件 Worker 粘贴到 Cloudflare 在线编辑器发布；或在已登录的官方 Wrangler 中运行 `npx wrangler deploy`。
 记录实际的 `https://…workers.dev` 地址。
 
@@ -33,7 +33,7 @@
 | FRONTEND_URL | https://shuping126.github.io/rethinking-rsi/qa.html |
 | GITHUB_CLIENT_ID | GitHub App 的 Client ID |
 
-Secret（敏感变量，不提交到仓库）：
+Secret（只用于维护者登录，不影响公开提问，不提交到仓库）：
 
 - `GITHUB_CLIENT_SECRET`：GitHub App 的 Client secret。
 - `SESSION_SECRET`：至少 32 字符的随机字符串，用于加密短期登录凭据。
@@ -48,12 +48,16 @@ Secret（敏感变量，不提交到仓库）：
 
 ## 5. 验收
 
-- 匿名用户能阅读共享问答，但不能写入。
-- 无权限 GitHub 用户不能保存；仓库可写成员登录后能新增问题、填写回答、修改答案。
-- 保存后 API 返回新的 GitHub blob SHA；新浏览器可读取同一记录。
+- 匿名用户可以提交问题和补充说明，但不能填写正式回答或修改已有记录。
+- 仓库可写成员登录后能填写回答、修改已有问题与答案。
+- 新浏览器可读取同一记录；在线修改使用独立版本标识，并保存在持久存储。
 - 同时编辑的旧版本提交返回 409，保留草稿，不覆盖他人修改。
 - 刷新页面不会删除记录；退出编辑登录不影响公开阅读。
 - 页面中不再显示记录日期和来源。
 - 检查实际 Pages 发布成功，且没有暴露后台密钥。
 
 本地后端验证：`node --test qa-api.test.mjs`。这使用隔离的 GitHub 模拟接口，不写入实际仓库；不能代替部署后的授权与共享保存验收。
+
+真实本地存储集成验证：`npm install` 后运行 `npm test`。`qa-public.test.mjs` 使用本地 SQLite Durable Object，验证匿名提交、维护者编辑、重启后保留记录、冲突保护及限流；不向线上写入测试问题。
+
+备份：读取 `https://rethinking-rsi.a61354020.workers.dev/api/questions` 保存 JSON；所有已发布问答均在此接口。GitHub Pages 静态文件中的八条初始问答不能替代在线数据备份。在线接口暂时不可用时，网页会退回静态初始内容并显示同步失败提示。

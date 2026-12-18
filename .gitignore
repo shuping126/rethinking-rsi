@@ -1,3 +1,6 @@
 __pycache__/
 _site/
 .DS_Store
+node_modules/
+.wrangler/
+.qa-tests/

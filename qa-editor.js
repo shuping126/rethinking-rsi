@@ -14,7 +14,7 @@
   const sessionKey = 'rsi-qa-session:' + api;
   let token='';
   try { token=sessionStorage.getItem(sessionKey) || ''; } catch (_) {}
-  let user=null, questions=config.questions, editing=null, busy=false, dirty=false, popup=null;
+  let user=null, questions=config.questions, editing=null, busy=false, dirty=false, popup=null, nonce='', publicReady=false, loginReady=false;
   const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const validLink = href => !href.startsWith('//') && (!/^[a-z][a-z0-9+.-]*:/i.test(href) || /^https?:/i.test(href));
   function inline(text) {
@@ -43,7 +43,7 @@
     const wasOpen=new Set([...list.querySelectorAll('details[open]')].map(x=>x.id));
     list.innerHTML=questions.map(q=>`<details class="qa" id="${escape(q.id)}" data-qa data-level="${escape(q.levels.join(','))}" data-status="${escape(q.status)}" ${wasOpen.size===0 || wasOpen.has(q.id)?'open':''}>
       <summary><div class="row"><div><div class="meta"><span>${escape(q.id)}</span><span class="pill ${['待讨论','待验证'].includes(q.status)?'pending':''}">${escape(q.status)}</span><span>${escape(q.levels.join(' / '))}</span></div><h2>${escape(q.title)}</h2></div><span class="toggle" aria-hidden="true">+</span></div></summary>
-      <div class="answer">${q.body.trim()?markdown(q.body):'<p class="unanswered">暂未填写回答。</p>'}<div class="qa-footer"><button class="text-button" data-edit-qa="${escape(q.id)}">${q.body.trim()?'编辑问题与答案':'填写回答'}</button><button class="text-button" data-copy="${escape(q.id)}">复制本条链接</button><span class="inline-status" role="status" aria-live="polite"></span></div></div></details>`).join('');
+      <div class="answer">${q.details?'<div class="question-details"><strong>问题补充</strong>'+markdown(q.details)+'</div>':''}${q.body.trim()?markdown(q.body):'<p class="unanswered">等待维护者回答。</p>'}<div class="qa-footer"><button class="text-button" data-edit-qa="${escape(q.id)}" ${user?.canEdit?'':'hidden'}>${q.body.trim()?'编辑问题与答案':'填写回答'}</button><button class="text-button" data-copy="${escape(q.id)}">复制本条链接</button><span class="inline-status" role="status" aria-live="polite"></span></div></div></details>`).join('');
     document.dispatchEvent(new CustomEvent('rsi:qa-changed'));
   }
   async function request(path, options={}) {
@@ -57,13 +57,15 @@
     return data;
   }
   function authUI() {
-    login.hidden=!!user; login.disabled=!api;
+    login.hidden=!!user; login.disabled=!api || !loginReady;
+    login.textContent=loginReady?'维护者登录':'维护者登录（待配置）';
     logout.hidden=!user;
-    document.querySelector('#qa-form-login').hidden=!!user;
-    document.querySelector('#qa-form-login').disabled=!api;
+    document.querySelector('#qa-form-login').hidden=!editing || !!user;
+    document.querySelector('#qa-form-login').disabled=!api || !loginReady;
     document.querySelector('#qa-account').textContent=user?`已登录 ${user.login}${user.canEdit?'':'（只读）'}`:'';
-    save.disabled=busy || !user?.canEdit || !api;
-    if(dialog.open) document.querySelector('#qa-form-auth').textContent=!api?'共享保存服务尚未连接，当前不能提交。':!user?'请先登录 GitHub，登录后草稿会保留。':!user.canEdit?'当前账户没有仓库写入权限。':'';
+    save.disabled=busy || !api || (editing?!user?.canEdit:!publicReady);
+    list.querySelectorAll('[data-edit-qa]').forEach(b=>{b.hidden=!user?.canEdit;});
+    if(dialog.open) document.querySelector('#qa-form-auth').textContent=!editing?'无需登录，问题提交后对所有访客可见。':!user?'请维护者登录后修改，草稿会保留。':!user.canEdit?'当前账户没有维护权限。':'';
   }
   async function refresh() {
     if(!api) return;
@@ -94,9 +96,14 @@
     editing=id?questions.find(x=>x.id===id):null;
     if(id&&!editing)return;
     form.reset();dirty=false;errorBox.textContent='';
+    nonce=crypto.randomUUID();
     document.querySelector('#qa-editor-title').textContent=editing?'编辑问题与答案':'添加问题';
     form.elements.title.value=editing?.title || '';
     form.elements.body.value=editing?.body || '';
+    form.elements.details.value=editing?.details || '';
+    for(const id of ['qa-answer-field','qa-state-field','qa-show-preview'])document.getElementById(id).hidden=!editing;
+    document.querySelector('#qa-preview').hidden=true;
+    save.textContent=editing?'保存修改':'提交问题';
     form.elements.status.value=editing?.status || '待讨论';
     form.querySelectorAll('[name=level]').forEach(x=>{x.checked=(editing?.levels || ['L0']).includes(x.value);});
     document.querySelector('#qa-preview').innerHTML=markdown(form.elements.body.value);
@@ -113,12 +120,12 @@
   });
   document.querySelector('#qa-refresh').addEventListener('click',()=>refresh().catch(error=>{banner.textContent=error.message;}));
   form.addEventListener('submit',async event=>{
-    event.preventDefault(); if(busy || !user?.canEdit || !api)return;
+    event.preventDefault(); if(busy || !api || (editing?!user?.canEdit:!publicReady))return;
     const levels=[...form.querySelectorAll('[name=level]:checked')].map(x=>x.value);
     if(!levels.length){errorBox.textContent='请至少选择一个关联层级。';return;}
     if(!form.reportValidity())return;
-    busy=true;authUI();save.textContent='正在保存…';errorBox.textContent='正在写入共享仓库，请稍候。';
-    const payload={title:form.elements.title.value,body:form.elements.body.value,status:form.elements.status.value,levels,...(editing?{sha:editing.sha}:{})};
+    busy=true;authUI();save.textContent='正在保存…';errorBox.textContent='正在保存，请稍候。';
+    const payload={title:form.elements.title.value,details:form.elements.details.value,levels,...(editing?{body:form.elements.body.value,status:form.elements.status.value,sha:editing.sha}:{nonce,website:form.elements.website.value})};
     try {
       const data=await request('/api/questions'+(editing?'/'+editing.id:''),{method:editing?'PUT':'POST',body:JSON.stringify(payload)});
       questions=questions.filter(x=>x.id!==data.question.id).concat(data.question).sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
@@ -126,15 +133,16 @@
       for(const id of ['qa-search','qa-level','qa-status'])document.getElementById(id).value='';
       document.dispatchEvent(new CustomEvent('rsi:qa-changed'));
       const saved=document.getElementById(data.question.id);saved.open=true;saved.scrollIntoView({block:'start'});
-      banner.textContent='已保存到共享仓库，当前列表已更新；静态页面正在自动发布。';
+      banner.textContent=editing?'修改已保存，其他访客刷新后即可查看。':'问题已提交，无需登录。其他访客刷新后即可查看，等待维护者回答。';
     } catch(error) {
       errorBox.textContent=error.message;
       if(error.status===409)errorBox.textContent+=' 请先复制草稿，关闭窗口并刷新共享内容后重试。';
-    } finally {busy=false;save.textContent='保存';authUI();}
+    } finally {busy=false;save.textContent=editing?'保存修改':'提交问题';authUI();}
   });
   authUI();
   if(!api){banner.textContent='共享编辑服务待连接。现有问答可正常阅读；连接服务并登录后即可保存修改。';return;}
   (async()=>{
+    try{const health=await request('/health');publicReady=!!health.publicQuestions;loginReady=!!health.configured;authUI();}catch(error){banner.textContent=error.message;}
     if(token){try{user=await request('/api/session');}catch(error){banner.textContent=error.message;}authUI();}
     try{await refresh();}catch(error){banner.textContent='共享内容暂时无法同步，当前显示已发布版本。'+error.message;}
   })();

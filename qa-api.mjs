@@ -1,4 +1,6 @@
-// Cloudflare Worker. GitHub is the shared, versioned source of truth.
+// Cloudflare Worker. Public questions live in durable storage; GitHub verifies maintainers.
+import {publicQuestions} from './public-store.mjs';
+export {QuestionStore} from './public-store.mjs';
 const STATES = ['方案说明', '待讨论', '待验证', '已有证据'];
 const LEVELS = ['L0', 'L1', 'L2', 'L3', 'L3-A', 'L3-B', 'Pilot', '写作'];
 const enc = new TextEncoder();
@@ -108,7 +110,11 @@ export function createWorker(deps = {}) {
     const origin = request.headers.get('Origin');
     if (origin && origin !== frontend.origin) fail(403, '此网页无权调用保存服务。');
     if (request.method === 'OPTIONS') return new Response(null, {status:204});
-    if (url.pathname === '/health') return json({ok:true, configured:!!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.SESSION_SECRET?.length >= 32)});
+    if (url.pathname === '/health') return json({ok:true, publicQuestions:!!env.QA_STORE, configured:!!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.SESSION_SECRET?.length >= 32)});
+    if(env.QA_STORE && url.pathname.startsWith('/api/questions')){
+      const response=await publicQuestions(request,env,{authorize:async()=>identity(await session(request,env),env),seed:()=>readQuestions(env,null),validate:validateQuestion});
+      if(response)return response;
+    }
     if (url.pathname.startsWith('/auth/') || url.pathname === '/api/session' || request.method !== 'GET') {
       if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) fail(503, '共享编辑服务尚未完成登录配置。');
     }

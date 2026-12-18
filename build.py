@@ -174,7 +174,7 @@ def build():
     qa_body = hero('Questions / Answers / Evidence', 'Q&A',
         '回答记录当前理解；“方案说明”不等于实测证据，也不自动代表导师或学长已批准。每条问答都有固定链接，可在组会、讨论与论文笔记中引用。',
         '<div class="actions"><button class="button primary" type="button" id="qa-add">添加问题</button><button class="button" type="button" id="qa-refresh">刷新共享内容</button>' + action(DISCUSS, '讨论与补充') + '</div>')
-    qa_body += '<div class="qa-account-row"><button class="button" id="qa-login" type="button">登录 GitHub 后编辑</button><span id="qa-account"></span><button class="text-button" id="qa-logout" type="button" hidden>退出编辑登录</button></div><p class="qa-service-status" id="qa-service-status" role="status" aria-live="polite"></p>'
+    qa_body += '<div class="qa-account-row"><span>任何人都可直接提问；正式回答由维护者更新。</span><button class="button" id="qa-login" type="button">维护者登录</button><span id="qa-account"></span><button class="text-button" id="qa-logout" type="button" hidden>退出编辑登录</button></div><p class="qa-service-status" id="qa-service-status" role="status" aria-live="polite"></p>'
     levels = sorted({x for q in qa for x in q['level'].split(',')})
     qa_body += '<div class="toolbar"><div class="field search"><label for="qa-search">搜索问题与回答</label><input id="qa-search" type="search" placeholder="例如：能力地图、总分、换基模"></div><div class="field"><label for="qa-level">关联层级</label><select id="qa-level"><option value="">全部层级</option>' + ''.join(f'<option>{e(x)}</option>' for x in levels) + '</select></div><div class="field"><label for="qa-status">记录状态</label><select id="qa-status"><option value="">全部状态</option>' + ''.join(f'<option>{e(x)}</option>' for x in STATUS) + '</select></div></div>'
     qa_body += '<div class="section-head"><p id="qa-count" class="count" role="status" aria-live="polite"></p><div><button class="text-button" id="expand-all">展开全部</button> · <button class="text-button" id="collapse-all">收起全部</button></div></div><div id="qa-empty" class="empty" hidden>没有匹配的问答，请调整搜索或筛选条件。</div>'
@@ -227,10 +227,11 @@ def editor_dialog():
     return f'''<dialog class="qa-editor" id="qa-editor" aria-labelledby="qa-editor-title"><form id="qa-form">
 <h2 id="qa-editor-title">添加问题</h2><div class="editor-auth"><span id="qa-form-auth"></span><button class="text-button" id="qa-form-login" type="button">登录 GitHub</button></div>
 <div class="editor-field"><label for="qa-title-input">问题</label><input type="text" id="qa-title-input" name="title" maxlength="240" required placeholder="填写你想讨论的问题"></div>
-<div class="editor-field"><label for="qa-answer-input">回答</label><textarea id="qa-answer-input" name="body" placeholder="可以先只提交问题，稍后再补充回答。"></textarea><p class="editor-hint">可使用段落、列表、加粗与链接。</p></div>
+<div class="editor-field"><label for="qa-details-input">问题补充（选填）</label><textarea id="qa-details-input" name="details" maxlength="5000" placeholder="补充提问背景或你想进一步讨论的内容。"></textarea></div><input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
+<div class="editor-field" id="qa-answer-field"><label for="qa-answer-input">正式回答</label><textarea id="qa-answer-input" name="body"></textarea><p class="editor-hint">可使用段落、列表、加粗与链接。</p></div>
 <button class="text-button" type="button" id="qa-show-preview">预览回答</button><div class="preview answer" id="qa-preview" hidden></div>
 <fieldset><legend>关联层级</legend><div class="qa-level-checks">{levels}</div></fieldset>
-<div class="editor-field"><label for="qa-state-input">记录状态</label><select id="qa-state-input" name="status">{options}</select></div>
+<div class="editor-field" id="qa-state-field"><label for="qa-state-input">记录状态</label><select id="qa-state-input" name="status">{options}</select></div>
 <p class="editor-message" id="qa-form-status" role="status" aria-live="polite"></p>
 <div class="editor-footer"><button class="button" id="qa-cancel" type="button">取消</button><button class="button primary" id="qa-save" type="submit">保存</button></div>
 </form></dialog>'''
@@ -238,17 +239,17 @@ def editor_dialog():
 
 def build_guide():
     guide = hero('A small guide / No frontend setup required', '以后怎么更新这个网站。',
-        '网站内容保存在 GitHub 仓库，提交修改后自动构建和发布。不需要在网页里维护账号、数据库或本地临时批注。')
+        '蓝图与页面保存在 GitHub；在线问题与正式回答保存在共享存储。任何人都可提问，正式回答由维护者更新。')
     guide += f'''<div class="prose">
 <h2 id="discussions">1. 记录组会讨论</h2>
 <p>在仓库 Settings → General → Features 中启用 Discussions，保留 Q&amp;A 分类。每个问题开一条讨论，回复中补充不同观点、实验结果与参考材料，再把原讨论链接填写到对应问答的 discussion 字段。</p>
 <p><a href="{e(DISCUSS)}">进入讨论区</a>。如果尚未发布或未启用 Discussions，请先完成 GitHub 连接与设置。提问和回复使用 GitHub 账号；阅读已发布网页无需 GitHub 账号。</p>
 <h2 id="new-qa">2. 新增一条正式 Q&amp;A</h2>
-<ol><li>进入 Q&amp;A 页面，点击“登录 GitHub 后编辑”。</li>
-<li>点击“添加问题”，填写问题、回答、状态与关联层级。也可以先只保存问题，之后补充回答。</li>
-<li>点击“保存到共享问答”。保存后页面会立即显示最新内容，网站的静态版本随后自动发布。</li></ol>
+<ol><li>进入 Q&amp;A 页面，点击“添加问题”，无需登录。</li>
+<li>填写问题、可选的补充说明与关联层级。</li>
+<li>点击“提交问题”。问题保存后对所有访客可见，其他人刷新即可查看。</li></ol>
 <p>如果页面提示共享编辑服务尚未连接，需要先完成保存服务配置。</p>
-<p>只有有仓库写入权限的成员可以直接修改；其他参与者可先在 Discussions 提问或通过 Pull Request 提交建议。</p>
+<p>正式回答与已有问题只能由维护者修改。维护者使用 GitHub 登录，并须拥有仓库写入权限；普通提问者不需要 GitHub 账号。</p>
 <div class="note"><strong>支持的简单格式：</strong>三级标题、段落、以 <code>- </code> 开头的列表、<code>**加粗**</code>、反引号代码，以及 <code>[文字](链接)</code>。每条记录独立一个 Markdown 文件。</div>
 <h3>状态怎么选</h3><div class="table-scroll"><table><thead><tr><th>状态</th><th>含义</th></tr></thead><tbody>
 <tr><td>方案说明</td><td>描述目前采用的设计，不等同于经过实验证实，也不自动代表已获得学长批准。</td></tr>
@@ -257,7 +258,8 @@ def build_guide():
 <tr><td>已有证据</td><td>已有可查看的证据；应在正文注明来源、适用范围与局限。</td></tr>
 </tbody></table></div>
 <h2>3. 修改现有回答与补充批注</h2>
-<p>在每条问答底部点击“编辑问题与答案”，修改后保存。若其他人已修改同一条问答，网页会阻止覆盖并保留草稿。可先复制草稿，关闭编辑框并刷新共享内容，再合并修改。临时讨论仍可放在 Discussions。</p>
+<p>维护者登录后，在每条问答底部点击“编辑问题与答案”，修改后保存。若其他人已修改同一条问答，网页会阻止覆盖并保留草稿。可先复制草稿，关闭编辑框并刷新共享内容，再合并修改。临时讨论仍可放在 Discussions。</p>
+<p>在线问答保存在 Cloudflare 持久化存储，刷新页面或退出登录不会删除。原有八条问答作为初始内容保留。在线修改不会自动回写仓库中的 Markdown 文件；整理或备份时，可读取共享服务的 <code>/api/questions</code> 获取完整问答。</p>
 <h2>4. 更新蓝图与待验证问题</h2>
 <ul><li><code>blueprint.html</code>：研究蓝图原文。可以把更新后的 HTML 替换进仓库；构建时只在顶部增加返回与讨论入口。</li>
 <li><code>pending.json</code>：待推进问题列表。保留现有字段格式。</li>

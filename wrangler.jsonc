@@ -3,6 +3,8 @@
   "main": "qa-api.mjs",
   "compatibility_date": "2026-12-18",
   "workers_dev": true,
+  "durable_objects": {"bindings": [{"name": "QA_STORE", "class_name": "QuestionStore"}]},
+  "migrations": [{"tag": "qa-store-v1", "new_sqlite_classes": ["QuestionStore"]}],
   "vars": {
     "GITHUB_REPOSITORY": "shuping126/rethinking-rsi",
     "GITHUB_BRANCH": "main",
