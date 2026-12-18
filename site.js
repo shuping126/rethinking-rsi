@@ -56,6 +56,7 @@
       }
     }
     filter();
+    if (location.hash) revealHash();
   });
   document.querySelector('#expand-all')?.addEventListener('click', () => cards.forEach(x => {if (!x.hidden) x.open = true;}));
   document.querySelector('#collapse-all')?.addEventListener('click', () => cards.forEach(x => {if (!x.hidden) x.open = false;}));
