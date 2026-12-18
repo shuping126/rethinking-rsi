@@ -10,10 +10,12 @@ const digest=text=>createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 function fixture(){
   const files=new Map(Array.from({length:8},(_,i)=>{const name=`QA-${String(i+1).padStart(3,'0')}.md`;const content=readFileSync(new URL(name,import.meta.url),'utf8');return [name,{content,sha:digest(content)}];}));
-  let canEdit=true,writes=0,clock=Date.now();
+  let canEdit=true,writes=0,clock=Date.now(),publicLimited=false;
   const access='fake-github-user-access-token';
   async function mockFetch(input,options={}){
     const url=String(input);const method=options.method || 'GET';
+    if(url===env.FRONTEND_URL.replace('qa.html','questions.json'))return response({questions:[...files.values()].map(f=>parseQuestion(f.content,f.sha))});
+    if(publicLimited && url.includes('/contents/?ref=') && !options.headers?.Authorization)return response({message:'rate limited'},403);
     if(url==='https://github.com/login/oauth/access_token')return response({access_token:access,expires_in:3600});
     if(url==='https://api.github.com/user')return response({login:'shuping126',avatar_url:'https://avatars.githubusercontent.com/u/1'});
     if(url==='https://api.github.com/repos/shuping126/rethinking-rsi')return response({permissions:{push:canEdit}});
@@ -40,8 +42,16 @@ function fixture(){
     assert(!html.includes(access));assert(!html.includes(env.GITHUB_CLIENT_SECRET));
     return JSON.parse(/postMessage\((\{.*?\}),/.exec(html)[1]).token;
   }
-  return {call,login,files,get writes(){return writes;},set canEdit(v){canEdit=v;},advance(){clock+=7200000;}};
+  return {call,login,files,get writes(){return writes;},set canEdit(v){canEdit=v;},set publicLimited(v){publicLimited=v;},advance(){clock+=7200000;}};
 }
+
+test('anonymous API quota exhaustion falls back to published questions while authenticated writes use GitHub',async()=>{
+  const f=fixture();f.publicLimited=true;
+  const r=await f.call('/api/questions');assert.equal(r.status,200);assert.equal((await r.json()).questions.length,8);
+  const token=await f.login();
+  const saved=await f.call('/api/questions',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify({title:'限流后仍可新增',body:'',status:'待讨论',levels:['L0']})});
+  assert.equal(saved.status,201);assert.equal((await saved.json()).question.id,'QA-009');
+});
 
 test('anonymous reads eight real questions without date/source metadata',async()=>{
   const f=fixture(),r=await f.call('/api/questions');assert.equal(r.status,200);

@@ -75,6 +75,13 @@ export function createWorker(deps = {}) {
   async function readQuestions(env, token, force=false) {
     if (!force && sharedCache && sharedCache.repository === env.GITHUB_REPOSITORY && sharedCache.exp > now()) return sharedCache.questions;
     const listing = await gh(env, `${repo(env)}/contents/?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`, token);
+    if (!token && [403,429].includes(listing.status)) {
+      const published = await requestFetch(new URL('questions.json',env.FRONTEND_URL), {headers:{'Cache-Control':'no-cache'}});
+      if (published.ok) {
+        const data = await published.json();
+        if (Array.isArray(data.questions) && data.questions.every(q=>/^QA-\d{3,}$/.test(q.id) && /^[a-f0-9]{40}$/.test(q.sha))) return data.questions;
+      }
+    }
     if (!listing.ok) fail(listing.status === 403 ? 429 : 502, '暂时无法读取共享问答，请稍后刷新。');
     const files = (await listing.json()).filter(f => f.type === 'file' && /^QA-\d{3,}\.md$/.test(f.name));
     // Public raw content is read without sending any user's credential to another host.

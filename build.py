@@ -191,6 +191,7 @@ def build():
     if api_url and (urlsplit(api_url).scheme != 'https' or urlsplit(api_url).path not in ('', '/')):
         raise ValueError('editor_api_url must be an HTTPS origin')
     bootstrap = {'apiUrl': api_url, 'questions': [{k: q[k] for k in ('id', 'title', 'status', 'body', 'sha')} | {'levels': q['level'].split(',')} for q in qa]}
+    write('questions.json', json.dumps({'questions': bootstrap['questions']}, ensure_ascii=False))
     qa_body += '<script type="application/json" id="qa-bootstrap">' + json.dumps(bootstrap, ensure_ascii=False).replace('<', '\\u003c') + '</script>'
     write('qa.html', page('Q&A', 'qa.html', qa_body))
 
