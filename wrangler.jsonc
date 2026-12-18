@@ -1,5 +1,5 @@
 {
-  "name": "rethinking-rsi-qa",
+  "name": "rethinking-rsi",
   "main": "qa-api.mjs",
   "compatibility_date": "2026-12-18",
   "workers_dev": true,
