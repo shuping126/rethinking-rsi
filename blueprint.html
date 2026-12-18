@@ -513,7 +513,7 @@
         <a href="#ch4">第4章 实验配置</a>
         <a href="#ch5">第5章 系统审计</a>
         <a href="#ch6">第6章 验证与方向</a>
-        <a href="#pending" class="nav-red">🔴 Pending 决策中心</a>
+        <a href="pending.html" class="nav-red">待验证/确认</a>
       </nav>
       <button class="theme-btn" id="theme-toggle" type="button">深浅色切换</button>
     </div>
@@ -534,7 +534,7 @@
         <span><span class="status st-settled">已对齐共识</span> 核心叙事与框架已锁定</span>
         <span><span class="status st-mock">预绘示意 · 待实测替换</span> 图表结构已定，数值为占位示意</span>
         <span><span class="status st-draft">待何舒平细化</span> 需结合具体基准与代码落盘</span>
-        <span><span class="status st-todo">🔴 Pending 重点决策</span> 详见文末独立决策中心</span>
+        <span><span class="status st-todo">🔴 Pending 重点决策</span> 详见<a href="pending.html">待验证/确认</a></span>
       </div>
 
       <div class="grid-3">
@@ -1277,7 +1277,7 @@
         <div class="subsec subsec-amber">
           <div class="subsec-head">
             <div class="subsec-title"><span class="num">4.1</span>任务基准、L0 能力地图与反馈条件配置表</div>
-            <span class="status st-draft">待确认基准原生分组与接口（见 Pending 01）</span>
+            <span class="status st-draft">待确认基准原生分组与接口（见待验证/确认第 1 项）</span>
           </div>
           <div class="table-wrap">
             <table class="clean-table">
@@ -1322,7 +1322,7 @@
         <div class="subsec subsec-amber">
           <div class="subsec-head">
             <div class="subsec-title"><span class="num">4.2</span>被测主流 RSI 方法矩阵与预算对齐表</div>
-            <span class="status st-draft">Pilot 先跑前 2 类 + 基线（见 Pending 03）</span>
+            <span class="status st-draft">Pilot 先跑前 2 类 + 基线（见待验证/确认第 3 项）</span>
           </div>
           <div class="table-wrap">
             <table class="clean-table">
@@ -1373,7 +1373,7 @@
         <div class="subsec subsec-amber">
           <div class="subsec-head">
             <div class="subsec-title"><span class="num">4.3</span>同家族跨代基础模型配置表（支撑 RQ3 代际半衰期）</div>
-            <span class="status st-draft">需选定零样本差距 8%~15% 的同源模型对（见 Pending 04）</span>
+            <span class="status st-draft">需选定零样本差距 8%~15% 的同源模型对</span>
           </div>
           <div class="table-wrap">
             <table class="clean-table">
@@ -1940,87 +1940,8 @@
       </div>
     </section>
 
-    <!-- ==================== PENDING DECISION CENTER ==================== -->
-    <section class="pending-section" id="pending">
-      <div class="pending-header">
-        <h2>🔴 Pending 决策中心：需重点解决与调整的 5 个问题 + 何舒平推进步骤</h2>
-        <span class="status st-todo">团队拍板与执行抓手</span>
-      </div>
-      <div class="pending-body">
-        <p style="margin: 0; font-size: 14px; color: var(--sub);">
-          大方向与论文 6 章结构已经彻底锁定。以下 <strong>5 个具体卡点（Pending Decisions）</strong> 需要在 Pilot 启动与跑数过程中逐项敲定——每项均列明了<strong>“待决内容、为什么关键、具体建议方案”</strong>，便于你把控方向、何舒平快速落地：
-        </p>
-
-        <div class="table-wrap" style="margin-top: 2px;">
-          <table class="clean-table">
-            <thead>
-              <tr>
-                <th style="width: 19%;">Pending 事项</th>
-                <th style="width: 25%;">具体需要解决 / 调整什么？</th>
-                <th style="width: 26%;">为什么要重点解决？（潜在风险）</th>
-                <th>推荐决策建议（供你与何舒平拍板）</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Pending 01</strong><br>主基准与原生能力划分复用<br><span class="status st-todo">最高优先级</span></td>
-                <td>选定普通 Agent 基准（<code>K=1</code>）跑通总体动力学，再选已有任务侧能力划分的基准（<code>K&gt;1</code>）补充细粒度分析；核查原生标签、评分与接口能否直接复用。</td>
-                <td>分类不贴近实际执行、任务失去区分度、关键标签未开放或单题成本过高，都会影响可用性；逐条轨迹归因又会放大多检查点评测成本。不能让自建能力分类拖慢一阶、二阶主线。</td>
-                <td><strong>建议：</strong>优先选择任务内容仍适用、评分可复现、运行成本可控的公开 Agent 基准；细粒度基准直接继承原生任务、分类与评分，不要求与普通基准共享维度。<strong>不自建任务集、不新增逐题能力标签、不定死 <code>K=5</code></strong>；按真实题量与方差冻结代表子集。</td>
-              </tr>
-              <tr>
-                <td><strong>Pending 02</strong><br>一阶 <code>v</code> 与二阶 <code>a</code> 的最终数学估计口径<br><span class="status st-draft">等 Pilot 曲线拍板</span></td>
-                <td>确定正文 3.2 节用哪一种极简且抗噪的计算公式来报告速度 <code>v</code> 和加减速 <code>a</code>，不陷入繁琐平滑器堆砌。</td>
-                <td>7 个离散采样点直接算二阶差分会被抽样噪声打穿；但若在正文放 GAM/LOESS/GPR 三四套模型又显得喧宾夺主。</td>
-                <td><strong>建议：</strong>先按几何预算点跑出 Pilot 原始折线，看真实波动有多大；正文<strong>只选 1 种最干净的参数化对数/饱和曲线斜率与曲率指标（附题级配对 Bootstrap 置信区间）</strong>，非参数平滑仅放附录做稳健性核验。</td>
-              </tr>
-              <tr>
-                <td><strong>Pending 03</strong><br>被测 RSI 方法仓库与训练类取舍<br><span class="status st-draft">控制工程工作量</span></td>
-                <td>敲定第 4.2 节具体跑哪 3–4 个开源代码库，以及是否纳入参数微调类（如 STaR / RS-SFT）。</td>
-                <td>部分开源 RSI 框架环境耦合重、复现慢；若一开始同时铺开 5 个方法会拖慢 Pilot 验证节奏。</td>
-                <td><strong>建议：分两步走</strong>——Pilot 周只跑 <strong>2 个机制反差最大的非训练方法</strong>（1 个结构化 Skill 提炼 + 1 个 Workflow/Prompt 改写）+ <code>Best-of-N</code> 基线；跑通出图后，再补齐 <code>Reflexion</code> 与 1 个轻量开源 SFT 方法。</td>
-              </tr>
-              <tr>
-                <td><strong>Pending 04</strong><br>跨代基模对 <code>M_old → M_new</code> 的挑选标准<br><span class="status st-todo">决定 RQ3 成败</span></td>
-                <td>选定具体的两组同家族新旧模型版本。</td>
-                <td>若两代零样本分差 <code>&lt;3%</code>，看不出“前沿覆盖”；若跨不同厂商家族（如 Llama 换 GPT），审稿人会质疑是预训练风格差异而非代际演进。</td>
-                <td><strong>建议：严格限定同家族演进对</strong>，且零样本差距落在 <strong><code>8% ~ 15%</code> 黄金区间</strong>（1 组开源同系代际如 <code>Qwen2.5 → Qwen3</code>，1 组闭源同系新旧旗舰/轻量到旗舰对照）。</td>
-              </tr>
-              <tr>
-                <td><strong>Pending 05</strong><br>第 6 章轻量改进实验的精确切口<br><span class="status st-draft">依审计结果定</span></td>
-                <td>确定 6.1 节加哪一个最小诊断约束来做闭环验证。</td>
-                <td>完全不做改进易被批“只挑刺不建设”；做得太复杂又会被审稿人当成新算法论文去苛求 SOTA。</td>
-                <td><strong>建议：</strong>保持“15 行代码以内”的克制定位——等 RQ1 和 RQ3 跑完，若 <code>R_k</code> 震荡最突出就做<strong>配对回归否决门控</strong>；若跨代负拖拽最惊艳就做<strong>新基模零样本冗余规则剪枝</strong>（或两者组合两行消融）。</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="grid-3">
-          <div class="card" style="border-color: var(--crimson-line);">
-            <h3 style="color: var(--crimson);">Step 1 · 何舒平本周起步（Day 1–2）</h3>
-            <p>
-              推进 <strong>Pending 01 &amp; 04</strong>：选定 1 个最快能跑通的主基准，先按 <code>K=1</code> 冻结评测子集并记录原生逐题评分；同步核查已有能力划分基准的任务、标签与接口，直接复用其分组，不新增打标。写好第 2.2 节统一明细落盘脚本。
-            </p>
-          </div>
-          <div class="card" style="border-color: var(--amber-line);">
-            <h3 style="color: var(--amber);">Step 2 · 最小 Pilot 跑数（Day 3–5）</h3>
-            <p>
-              按 <code>B ∈ {0, 5, 10, 20, 40, 80}</code> 跑通 <strong>2 个 RSI 方法 + 1 个基线 × 1 对模型</strong>，并在 <code>M_new</code> 上测一次 <code>+A_old(80)</code> 跨代迁移。按第 1.2 节四类假设记录现象；原生能力分组基准就绪后独立运行相同协议，复用结果比较不同能力收益。
-            </p>
-          </div>
-          <div class="card" style="border-color: var(--accent);">
-            <h3 style="color: var(--accent-strong);">Step 3 · 替换蓝图与锁定公式（Day 6–7）</h3>
-            <p>
-              用真实数据替换本蓝图中的 <strong>Figure 1、Figure 4、Figure 6</strong> 占位曲线，根据实测噪声拍板 <strong>Pending 02</strong>，随后全面铺开正式大实验。
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <footer class="foot">
-      <span>Rethinking RSI · 论文发展脉络与逐章写作蓝图（v1 · 预绘图表与 Pending 决策版）</span>
+      <span>Rethinking RSI · 论文发展脉络与逐章写作蓝图（v1 · 预绘图表版）</span>
       <span>Target: ICML · Expose → Formulate (L0–L3) → Audit (RQ1–RQ3) → Prescribe</span>
     </footer>
   </main>

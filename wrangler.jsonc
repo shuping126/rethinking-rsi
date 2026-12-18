@@ -1,0 +1,11 @@
+{
+  "name": "rethinking-rsi-qa",
+  "main": "qa-api.mjs",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "vars": {
+    "GITHUB_REPOSITORY": "shuping126/rethinking-rsi",
+    "GITHUB_BRANCH": "main",
+    "FRONTEND_URL": "https://shuping126.github.io/rethinking-rsi/qa.html"
+  }
+}

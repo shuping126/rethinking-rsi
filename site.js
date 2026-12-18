@@ -1,5 +1,5 @@
 (() => {
-  const cards = [...document.querySelectorAll('[data-qa]')];
+  let cards = [...document.querySelectorAll('[data-qa]')];
   const search = document.querySelector('#qa-search');
   const level = document.querySelector('#qa-level');
   const status = document.querySelector('#qa-status');
@@ -33,8 +33,9 @@
   }
   addEventListener('hashchange', revealHash);
   if (location.hash) revealHash();
-  document.querySelectorAll('[data-copy]').forEach(button => {
-    button.addEventListener('click', async () => {
+  document.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-copy]');
+      if (!button) return;
       const link = new URL(location.href);
       link.hash = button.dataset.copy;
       const feedback = button.parentElement.querySelector('[role=status]');
@@ -45,7 +46,16 @@
         location.hash = button.dataset.copy;
         feedback.textContent = '已定位到此问答，请复制地址栏链接';
       }
-    });
+  });
+  document.addEventListener('rsi:qa-changed', () => {
+    cards = [...document.querySelectorAll('[data-qa]')];
+    if (level) {
+      const existing = new Set([...level.options].map(x => x.value));
+      for (const key of new Set(cards.flatMap(x => x.dataset.level.split(',')))) {
+        if (!existing.has(key)) { const option=document.createElement('option'); option.value=key; option.textContent=key; level.append(option); }
+      }
+    }
+    filter();
   });
   document.querySelector('#expand-all')?.addEventListener('click', () => cards.forEach(x => {if (!x.hidden) x.open = true;}));
   document.querySelector('#collapse-all')?.addEventListener('click', () => cards.forEach(x => {if (!x.hidden) x.open = false;}));
